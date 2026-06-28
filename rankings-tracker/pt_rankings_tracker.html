@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PT Rankings Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f7f4;color:#1a1a18;padding:24px;font-size:13px}
+h1{font-size:17px;font-weight:500;margin-bottom:3px}
+.subtitle{font-size:12px;color:#888780;margin-bottom:18px}
+
+/* top bar */
+.topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.month-sel{font-size:12px;padding:5px 9px;border:1px solid #d3d1c7;border-radius:6px;background:#fff;cursor:pointer;min-width:140px}
+.upload-btn{font-size:12px;padding:5px 12px;border:1px solid #4472C4;border-radius:6px;background:#4472C4;color:#fff;cursor:pointer;white-space:nowrap}
+.upload-btn:hover{background:#2E5CAA}
+.delete-btn{font-size:11px;padding:4px 9px;border:1px solid #d3d1c7;border-radius:6px;background:#fff;color:#a32d2d;cursor:pointer}
+.delete-btn:hover{background:#fdf0f0}
+.export-btn{font-size:11px;padding:4px 9px;border:1px solid #d3d1c7;border-radius:6px;background:#fff;color:#1a1a18;cursor:pointer;white-space:nowrap}
+.export-btn:hover{background:#f1efe8}
+#file-input{display:none}
+.upload-area{border:2px dashed #d3d1c7;border-radius:8px;padding:18px 24px;text-align:center;color:#888780;font-size:12px;cursor:pointer;transition:all .15s;background:#fff;min-width:220px}
+.upload-area:hover,.upload-area.drag{border-color:#4472C4;color:#4472C4;background:#f0f5ff}
+.toast{position:fixed;bottom:24px;right:24px;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:500;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.toast.ok{background:#0f6e56;color:#fff}
+.toast.err{background:#a32d2d;color:#fff}
+
+/* tabs */
+.tabs{display:flex;gap:2px;margin-bottom:18px;border-bottom:2px solid #d3d1c7}
+.tab{padding:7px 15px;font-size:12px;cursor:pointer;border-radius:6px 6px 0 0;color:#5f5e5a;background:none;border:none}
+.tab.active{background:#fff;color:#1a1a18;font-weight:500;border:1px solid #d3d1c7;border-bottom:2px solid #fff;margin-bottom:-2px}
+.tab:hover:not(.active){background:#f1efe8}
+.panel{display:none}.panel.active{display:block}
+
+/* controls */
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ctrl label{font-size:11px;color:#5f5e5a}
+select{font-size:12px;padding:4px 8px;border:1px solid #d3d1c7;border-radius:6px;background:#fff;cursor:pointer}
+input[type=text]{font-size:12px;padding:5px 9px;border:1px solid #d3d1c7;border-radius:6px;flex:1;min-width:160px;background:#fff}
+.count{font-size:11px;color:#888780;margin-left:auto;white-space:nowrap}
+
+/* tables */
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{border-bottom:2px solid #d3d1c7}
+th{text-align:right;padding:7px 9px;font-weight:500;font-size:11px;color:#5f5e5a;white-space:nowrap}
+th:first-child{text-align:left}
+td{padding:6px 9px;border-bottom:1px solid #e8e6e0;text-align:right;vertical-align:middle}
+td:first-child{text-align:left}
+tr:hover td{background:#f1efe8}
+.up{color:#0f6e56;font-weight:600}.dn{color:#a32d2d;font-weight:600}.neu{color:#888780}
+.hm-tag{display:inline-block;padding:1px 5px;border-radius:8px;font-size:10px;font-weight:500;background:#faeeda;color:#633806;margin-left:3px;vertical-align:middle}
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:500;white-space:nowrap}
+.diff-new{color:#085041;font-weight:600;font-size:11px}
+.diff-lost{color:#a32d2d;font-weight:600;font-size:11px}
+.bar-wrap{display:flex;align-items:center;gap:3px;justify-content:flex-end}
+.bar{height:7px;border-radius:2px;min-width:1px}
+.bar-g{background:#0f6e56}.bar-r{background:#a32d2d}
+a{color:#2a5db0;text-decoration:none;font-size:11px}
+a:hover{text-decoration:underline}
+.pg{display:flex;gap:6px;align-items:center;padding:9px 0 2px;font-size:12px;color:#5f5e5a}
+.pg button{font-size:11px;padding:3px 9px;border:1px solid #d3d1c7;border-radius:5px;background:#fff;cursor:pointer}
+.pg button:disabled{opacity:.35;cursor:default}
+.no-data{padding:40px;text-align:center;color:#888780;font-size:13px}
+/* URL tab */
+.url-row td{background:#fff;font-weight:500;cursor:pointer;user-select:none}
+.url-row:hover td{background:#f1efe8}
+.url-row.open td{background:#f1efe8}
+.url-toggle{display:inline-block;width:14px;text-align:center;font-size:10px;color:#888780;margin-right:4px;transition:transform .15s}
+.url-path{font-size:11px;color:#2a5db0;font-family:monospace}
+.kw-sub-row td{background:#fafaf8;padding-top:4px;padding-bottom:4px}
+.kw-sub-row:hover td{background:#f1efe8}
+.kw-sub-row td:first-child{padding-left:30px}
+
+</style>
+</head>
+<body>
+<h1>Portuguese Treasures — Rankings Tracker</h1>
+<p class="subtitle">Upload a monthly CSV to track organic keyword rankings by product category</p>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div>
+    <label style="font-size:11px;color:#5f5e5a;display:block;margin-bottom:3px">Viewing month</label>
+    <select class="month-sel" id="month-select" onchange="loadMonth()"><option value="">— no data —</option></select>
+  </div>
+  <div>
+    <label style="font-size:11px;color:#5f5e5a;display:block;margin-bottom:3px">Upload new month</label>
+    <div class="upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="handleDrop(event)">
+      Drop CSV here or click to upload
+    </div>
+    <input type="file" id="file-input" accept=".csv" onchange="handleFile(this.files[0])">
+  </div>
+  <div style="align-self:flex-end;display:flex;flex-direction:column;gap:6px">
+    <button class="export-btn" onclick="exportData()">⬇ Export data</button>
+    <button class="export-btn" onclick="document.getElementById('import-input').click()">⬆ Import data</button>
+    <button class="delete-btn" onclick="deleteCurrentMonth()">Delete this month</button>
+    <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(this.files[0])">
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('summary',this)">Summary by category</button>
+  <button class="tab" onclick="showTab('keywords',this)">All keywords</button>
+  <button class="tab" onclick="showTab('urls',this)">All URLs</button>
+  <button class="tab" onclick="showTab('guide',this)">📋 Upload guide</button>
+</div>
+
+<!-- SUMMARY panel -->
+<div class="panel active" id="panel-summary">
+  <div class="ctrl">
+    <label>Sort by:</label>
+    <select id="sort-sum" onchange="renderSummary()">
+      <option value="total_search_vol">Search volume</option>
+      <option value="net_positions">Net position change</option>
+      <option value="keywords">Keywords</option>
+      <option value="improved">Improved</option>
+      <option value="declined">Declined</option>
+    </select>
+    <select id="dir-sum" onchange="renderSummary()">
+      <option value="d">High → Low</option>
+      <option value="a">Low → High</option>
+    </select>
+  </div>
+  <div class="wrap">
+  <table>
+    <thead><tr>
+      <th style="text-align:left;min-width:200px">Category</th>
+      <th>Keywords</th><th>Search vol.</th>
+      <th>Net positions</th>
+      <th>Improved</th><th>Declined</th><th>Unchanged</th>
+      <th>New</th><th>Lost</th>
+      <th>Avg pos.<br>Start</th><th>Avg pos.<br>End</th>
+      <th style="min-width:80px">Win/Loss</th>
+    </tr></thead>
+    <tbody id="sum-body"></tbody>
+  </table>
+  </div>
+</div>
+
+<!-- KEYWORDS panel -->
+<div class="panel" id="panel-keywords">
+  <div class="ctrl">
+    <input type="text" id="kw-search" placeholder="Search keyword or category…" oninput="filterKw()">
+    <select id="kw-cat" onchange="filterKw()"><option value="">All categories</option></select>
+    <select id="kw-sort" onchange="filterKw()">
+      <option value="vol_d">Search vol ↓</option>
+      <option value="diff_d">Biggest gain ↓</option>
+      <option value="diff_a">Biggest decline ↑</option>
+      <option value="pos_end_a">Best position ↑</option>
+    </select>
+    <span class="count" id="kw-count"></span>
+  </div>
+  <div class="wrap">
+  <table>
+    <thead><tr>
+      <th style="text-align:left;min-width:200px">Keyword</th>
+      <th style="text-align:left;min-width:120px">Category</th>
+      <th style="text-align:left;min-width:160px">Ranking page</th>
+      <th>Search vol.</th>
+      <th>Pos. start</th><th>Pos. end</th><th>Change</th>
+    </tr></thead>
+    <tbody id="kw-body"></tbody>
+  </table>
+  </div>
+  <div class="pg">
+    <button id="kw-prev" onclick="kwPage(-1)">← Prev</button>
+    <span id="kw-page"></span>
+    <button id="kw-next" onclick="kwPage(1)">Next →</button>
+  </div>
+</div>
+
+
+<!-- ALL URLS panel -->
+<div class="panel" id="panel-urls">
+  <div class="ctrl">
+    <input type="text" id="url-search" placeholder="Search URL or category…" oninput="filterUrls()">
+    <select id="url-sort" onchange="filterUrls()">
+      <option value="vol_d">Search vol ↓</option>
+      <option value="kw_d">Keywords ↓</option>
+      <option value="diff_d">Biggest gain ↓</option>
+      <option value="diff_a">Biggest decline ↑</option>
+      <option value="pos_end_a">Best position ↑</option>
+    </select>
+    <span class="count" id="url-count"></span>
+  </div>
+  <div class="wrap">
+  <table id="url-table">
+    <thead><tr>
+      <th style="text-align:left;min-width:260px">Ranking page</th>
+      <th>Keywords</th>
+      <th>Search vol.</th>
+      <th>Avg pos. start</th>
+      <th>Avg pos. end</th>
+      <th>Net change</th>
+    </tr></thead>
+    <tbody id="url-body"></tbody>
+  </table>
+  </div>
+</div>
+
+<!-- UPLOAD GUIDE panel -->
+<div class="panel" id="panel-guide">
+  <div style="max-width:700px;padding:4px 0 24px">
+
+    <h2 style="font-size:14px;font-weight:600;margin-bottom:4px">Required CSV columns</h2>
+    <p style="font-size:12px;color:#5f5e5a;margin-bottom:12px">Column headers must match exactly (case-insensitive). Order doesn't matter.</p>
+
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px">
+      <thead>
+        <tr style="border-bottom:2px solid #d3d1c7">
+          <th style="text-align:left;padding:7px 10px;font-weight:500;font-size:11px;color:#5f5e5a;width:28%">Column header</th>
+          <th style="text-align:left;padding:7px 10px;font-weight:500;font-size:11px;color:#5f5e5a;width:35%">What goes in it</th>
+          <th style="text-align:left;padding:7px 10px;font-weight:500;font-size:11px;color:#5f5e5a">Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #e8e6e0">
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">Keyword</code></td>
+          <td style="padding:7px 10px;color:#5f5e5a">The search keyword</td>
+          <td style="padding:7px 10px;color:#888780;font-size:11px">Plain text</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e8e6e0">
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">URL</code></td>
+          <td style="padding:7px 10px;color:#5f5e5a">Full page URL</td>
+          <td style="padding:7px 10px;color:#888780;font-size:11px">e.g. https://portuguesetreasures.com/products/… — used for category classification</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e8e6e0">
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">Search vol.</code></td>
+          <td style="padding:7px 10px;color:#5f5e5a">Monthly search volume</td>
+          <td style="padding:7px 10px;color:#888780;font-size:11px">Number. Note the dot — <code style="background:#f1efe8;padding:1px 4px;border-radius:3px;font-size:11px">Search vol.</code> not <code style="background:#f1efe8;padding:1px 4px;border-radius:3px;font-size:11px">Search Vol</code></td>
+        </tr>
+        <tr style="border-bottom:1px solid #e8e6e0">
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">YYYY-MM-DD</code> <span style="font-size:10px;color:#888780">(×2)</span></td>
+          <td style="padding:7px 10px;color:#5f5e5a">Position at that date</td>
+          <td style="padding:7px 10px;color:#888780;font-size:11px">Two date columns required, e.g. <code style="background:#f1efe8;padding:1px 4px;border-radius:3px;font-size:11px">2026-05-01</code> and <code style="background:#f1efe8;padding:1px 4px;border-radius:3px;font-size:11px">2026-05-31</code>. Earliest = Pos. Start, latest = Pos. End. Month label is derived from these.</td>
+        </tr>
+        <tr>
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">Difference</code></td>
+          <td style="padding:7px 10px;color:#5f5e5a">Position change</td>
+          <td style="padding:7px 10px;color:#888780;font-size:11px">Number, <code style="background:#f1efe8;padding:1px 4px;border-radius:3px;font-size:11px">New keyword</code>, <code style="background:#f1efe8;padding:1px 4px;border-radius:3px;font-size:11px">Lost Ranking</code>, or <code style="background:#f1efe8;padding:1px 4px;border-radius:3px;font-size:11px">-</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 style="font-size:14px;font-weight:600;margin-bottom:8px">Special values</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px">
+      <thead>
+        <tr style="border-bottom:2px solid #d3d1c7">
+          <th style="text-align:left;padding:7px 10px;font-weight:500;font-size:11px;color:#5f5e5a;width:28%">Value</th>
+          <th style="text-align:left;padding:7px 10px;font-weight:500;font-size:11px;color:#5f5e5a">Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #e8e6e0">
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">New keyword</code></td>
+          <td style="padding:7px 10px;color:#5f5e5a">Keyword newly added to tracking — counted as New in the summary</td>
+        </tr>
+        <tr style="border-bottom:1px solid #e8e6e0">
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">Lost Ranking</code></td>
+          <td style="padding:7px 10px;color:#5f5e5a">Keyword dropped out of rankings — counted as Lost in the summary</td>
+        </tr>
+        <tr>
+          <td style="padding:7px 10px"><code style="background:#f1efe8;padding:2px 6px;border-radius:4px;font-size:11px">-</code></td>
+          <td style="padding:7px 10px;color:#5f5e5a">No ranking data for this period</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 style="font-size:14px;font-weight:600;margin-bottom:8px">Category classification logic</h2>
+    <p style="font-size:12px;color:#5f5e5a;margin-bottom:8px">Each row is auto-classified into a product category. The tracker checks in this order:</p>
+    <ol style="font-size:12px;color:#5f5e5a;padding-left:20px;line-height:1.8">
+      <li>Explicit URL overrides (hardcoded edge cases)</li>
+      <li>URL slug — for <code style="background:#f1efe8;padding:1px 4px;border-radius:3px">/products/</code> and <code style="background:#f1efe8;padding:1px 4px;border-radius:3px">/collections/</code> URLs</li>
+      <li>Keyword text — fallback if the URL doesn't match a known path</li>
+      <li>Catch-all: <strong>Cork Accessories</strong></li>
+    </ol>
+    <p style="font-size:12px;color:#888780;margin-top:8px">Blog and page URLs (<code style="background:#f1efe8;padding:1px 4px;border-radius:3px">/blogs/</code>, <code style="background:#f1efe8;padding:1px 4px;border-radius:3px">/pages/</code>) fall back to keyword classification.</p>
+
+    <h2 style="font-size:14px;font-weight:600;margin:20px 0 8px">Tips</h2>
+    <ul style="font-size:12px;color:#5f5e5a;padding-left:20px;line-height:1.9">
+      <li>Most rank trackers (SEMrush, Ahrefs, SERPWatcher) export close to this format — check headers before uploading</li>
+      <li>The <code style="background:#f1efe8;padding:1px 4px;border-radius:3px">Search vol.</code> header must include the dot</li>
+      <li>Date columns must be exactly <code style="background:#f1efe8;padding:1px 4px;border-radius:3px">YYYY-MM-DD</code> — the tracker auto-detects them to build the month label</li>
+      <li>Each upload replaces that month's data — re-uploading the same month overwrites it</li>
+      <li>April 2026 is the seed month and cannot be deleted</li>
+    </ul>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CATEGORY RULES (mirroring Python classifier) ──────────────────────────
+const BASE = 'https://portuguesetreasures.com';
+const OVERRIDES = {
+  '/products/non-drip-olive-vinegar-copy':'Olive Oil Dispensers & Drizzlers',
+  '/products/terracota-bold-stripe-large-gourd-vase-sage':'Terracotta',
+  '/products/traditional-leather-shoes-with-recycled-car-tyres-soles-made-in-portugal':'Fashion',
+  '/products/cutting-chopping-board-oil':'Cork Accessories',
+  '/products/lobadur-easyfinish-matt':'Cork Accessories',
+  '/products/mini-paint-roller-and-tray-set':'Cork Accessories',
+  '/products/paint-roller-and-tray-set':'Cork Accessories',
+  '/products/hand-roller-for-cork-tiles':'Cork Accessories',
+  '/collections/cork-board-gifts':'Cork Gifts',
+  '/collections/wellbeing-yoga-accessories-cork-gym-mats':'Cork Yoga Products',
+  '/collections/wellbeing-yoga-accessories-cork-yoga-mats':'Cork Yoga Products',
+  '/products/natural-cork-massage-roller':'Cork Yoga Products',
+  '/collections/homewares-kitchen-dining-portuguese-ceramic-bowls':'Ceramic Homeware',
+  '/collections/homewares-kitchen-dining-portuguese-ceramics':'Ceramic Homeware',
+  '/collections/homewares-kitchen-dining-jugs-pitchers':'Mugs, Cups, Jugs & Pitchers',
+};
+
+function getPath(url){
+  if(!url) return '';
+  try{ return new URL(url).pathname.split('?')[0]; }catch(e){ return ''; }
+}
+function getSlug(url){
+  const p = getPath(url); const parts = p.replace(/\/$/,'').split('/');
+  return parts[parts.length-1]||'';
+}
+
+function classifyUrl(url){
+  const path = getPath(url); const s = getSlug(url).toLowerCase();
+  if(!path.startsWith('/products/')&&!path.startsWith('/collections/')) return null;
+  if(OVERRIDES[path]) return OVERRIDES[path];
+  if(/arabic|arabe/.test(s)) return 'Arabic Tiles';
+  if(/pencil/.test(s)) return 'Pencil Tiles';
+  if(/portuguese/.test(s)) return 'Portuguese Tiles';
+  if(/terracotta/.test(s)) return 'Terracotta';
+  if(/stoneware/.test(s)) return 'Stoneware';
+  if(/pendant.light/.test(s)) return 'Pendant Lights';
+  if(/coffee.maker|coffee.machine/.test(s)) return 'Coffee Makers';
+  if(/pourer|decanter|dispenser|drizzler/.test(s)) return 'Olive Oil Dispensers & Drizzlers';
+  if(/ceramic/.test(s)&&/olive|oil/.test(s)) return 'Olive Oil Dispensers & Drizzlers';
+  if(/ceramic/.test(s)&&/tile|fireplace|bathroom|kitchen|splashback|relief|field|moroccan/.test(s)) return 'Ceramic Tiles';
+  if(/ceramic/.test(s)) return 'Ceramic Homeware';
+  if(/olive.wood/.test(s)) return 'Olive Wood';
+  if(/mug|cup|jug|pitcher/.test(s)) return 'Mugs, Cups, Jugs & Pitchers';
+  if(/vases|plants|plant.pots/.test(s)) return 'Vases & Plants';
+  if(/cork.sheets?/.test(s)) return 'Cork Sheets';
+  if(/pot.herb/.test(s)) return 'Cork Pot Herbs';
+  if(/cork.bark/.test(s)) return 'Cork Bark';
+  if(/(bath|shower)/.test(s)&&/mat/.test(s)) return 'Cork Bath Mats';
+  if(/placemat/.test(s)) return 'Cork Placemats';
+  if(/(?<!do)mat(?!erial|ch)/.test(s)) return 'Cork Placemats';
+  if(/coaster/.test(s)) return 'Cork Coasters';
+  if(/cork.roll/.test(s)) return 'Cork Rolls';
+  if(/cork.notice.board/.test(s)) return 'Cork Boards';
+  if(/wall/.test(s)) return 'Cork Walls';
+  if(/panel/.test(s)) return 'Cork Panels';
+  if(/floor/.test(s)) return 'Cork Floors';
+  if(/tile/.test(s)) return 'Cork Tiles';
+  if(/insulation.board/.test(s)) return 'Cork Insulation';
+  if(/notice/.test(s)&&/board/.test(s)) return 'Cork Boards';
+  if(/board/.test(s)) return 'Cork Boards';
+  if(/push.pins|pins|pin\b/.test(s)) return 'Push Pins';
+  if(/roll/.test(s)) return 'Cork Rolls';
+  if(/insulat/.test(s)) return 'Cork Insulation';
+  if(/sealant|adhesive/.test(s)) return 'Cork Sealant';
+  if(/trivet|hot.?pot|pot.?stand|stand.*hot|hot.*stand/.test(s)) return 'Cork Trivets & Hot Pot Stands';
+  if(/bowl|tray/.test(s)) return 'Bowls & Trays';
+  if(/pad/.test(s)) return 'Cork Pads';
+  if(/yoga|massage.roller/.test(s)) return 'Cork Yoga Products';
+  if(/gift/.test(s)) return 'Cork Gifts';
+  if(/boots|sheepskin|straw|slippers|shoes/.test(s)) return 'Fashion';
+  return 'Cork Accessories';
+}
+
+function classifyKeyword(kw){
+  const k = kw.toLowerCase();
+  if(/arabic|arabe/.test(k)) return 'Arabic Tiles';
+  if(/pencil tile/.test(k)) return 'Pencil Tiles';
+  if(/portuguese tile|azulejo/.test(k)) return 'Portuguese Tiles';
+  if(/terracotta/.test(k)) return 'Terracotta';
+  if(/stoneware/.test(k)) return 'Stoneware';
+  if(/pendant light/.test(k)) return 'Pendant Lights';
+  if(/coffee maker|coffee machine/.test(k)) return 'Coffee Makers';
+  if(/olive oil dispenser|oil pourer|oil dispenser|oil drizzler|oil decanter/.test(k)) return 'Olive Oil Dispensers & Drizzlers';
+  if(/ceramic tile|ceramic fireplace|ceramic kitchen|ceramic bathroom|ceramic splashback/.test(k)) return 'Ceramic Tiles';
+  if(/ceramic/.test(k)) return 'Ceramic Homeware';
+  if(/olive wood/.test(k)) return 'Olive Wood';
+  if(/\bmug\b|mugs|\bcup\b|cups|\bjug\b|jugs|pitcher/.test(k)) return 'Mugs, Cups, Jugs & Pitchers';
+  if(/vase|plant pot|flower pot/.test(k)) return 'Vases & Plants';
+  if(/cork sheet/.test(k)) return 'Cork Sheets';
+  if(/cork bark/.test(k)) return 'Cork Bark';
+  if(/bath mat|shower mat|bathroom mat/.test(k)) return 'Cork Bath Mats';
+  if(/placemat|place mat|table mat/.test(k)) return 'Cork Placemats';
+  if(/coaster/.test(k)) return 'Cork Coasters';
+  if(/cork roll/.test(k)) return 'Cork Rolls';
+  if(/cork notice board|notice board/.test(k)) return 'Cork Boards';
+  if(/cork wall/.test(k)) return 'Cork Walls';
+  if(/cork panel/.test(k)) return 'Cork Panels';
+  if(/cork floor|cork flooring|cork underlay/.test(k)) return 'Cork Floors';
+  if(/cork tile|cork tiles/.test(k)) return 'Cork Tiles';
+  if(/cork insulation|insulation board/.test(k)) return 'Cork Insulation';
+  if(/cork board|pin board/.test(k)) return 'Cork Boards';
+  if(/push pin|drawing pin/.test(k)) return 'Push Pins';
+  if(/cork sealant|cork adhesive/.test(k)) return 'Cork Sealant';
+  if(/trivet|hot pot stand|pot stand/.test(k)) return 'Cork Trivets & Hot Pot Stands';
+  if(/cork bowl|cork tray/.test(k)) return 'Bowls & Trays';
+  if(/cork pad|mouse pad|desk pad/.test(k)) return 'Cork Pads';
+  if(/yoga|massage roller/.test(k)) return 'Cork Yoga Products';
+  if(/cork gift/.test(k)) return 'Cork Gifts';
+  if(/sheepskin|slipper|leather boot|straw bag|basket bag/.test(k)) return 'Fashion';
+  if(/cork/.test(k)) return 'Cork Accessories';
+  if(/portuguese|portugal/.test(k)) return 'Portuguese Tiles';
+  return 'Other';
+}
+
+function getCategory(keyword, url){
+  const u = classifyUrl(url);
+  return u || classifyKeyword(keyword);
+}
+
+// ── CSV PARSER ──────────────────────────────────────────────────────────────
+function parseCSV(text){
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,''));
+  // detect date cols
+  const dateCols = headers.filter(h=>/^\d{4}-\d{2}-\d{2}$/.test(h));
+  if(dateCols.length < 2){ showToast('CSV format not recognised — expected two date columns like 2026-04-01','err'); return null; }
+  const colStart = dateCols[0], colEnd = dateCols[1];
+  const d = new Date(colStart+'T00:00:00');
+  const monthLabel = d.toLocaleString('en-GB',{month:'long',year:'numeric'}); // "April 2026"
+  const monthKey = colStart.slice(0,7); // "2026-04"
+
+  const records = [];
+  for(let i=1;i<lines.length;i++){
+    // basic CSV split (handles quoted commas)
+    const row = splitCSVRow(lines[i]);
+    if(row.length < headers.length) continue;
+    const obj = {};
+    headers.forEach((h,idx)=>{ obj[h]=row[idx]||''; });
+    const url = obj['URL']||'';
+    const keyword = obj['Keyword']||'';
+    const category = getCategory(keyword, url);
+    records.push({
+      keyword, category,
+      pos_start: obj[colStart]||'-',
+      pos_end: obj[colEnd]||'-',
+      difference: obj['Difference']||'-',
+      search_vol: parseInt(obj['Search vol.'])||0,
+      url,
+    });
+  }
+  return {month_key:monthKey, month_label:monthLabel, records};
+}
+
+function splitCSVRow(line){
+  const result=[]; let cur=''; let inQ=false;
+  for(let i=0;i<line.length;i++){
+    if(line[i]==='"'){ inQ=!inQ; }
+    else if(line[i]===','&&!inQ){ result.push(cur.trim()); cur=''; }
+    else { cur+=line[i]; }
+  }
+  result.push(cur.trim());
+  return result.map(s=>s.replace(/^"|"$/g,''));
+}
+
+// ── STORAGE ─────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'pt_rankings_v1';
+
+function loadAll(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); }
+  catch(e){ return {}; }
+}
+function saveAll(data){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }
+  catch(e){ showToast('Storage full — try deleting old months','err'); return false; }
+}
+
+// ── SEED DATA ───────────────────────────────────────────────────────────────
+const SEED = {"month_key":"2026-04","month_label":"April 2026","records":[{"keyword":"cork gifts","category":"Cork Gifts","pos_start":"1","pos_end":"1","difference":"0","search_vol":50,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"portuguese cork products","category":"Cork Gifts","pos_start":"1","pos_end":"1","difference":"0","search_vol":90,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"cork fish trivet","category":"Cork Trivets & Hot Pot Stands","pos_start":"1","pos_end":"1","difference":"0","search_vol":30,"url":"https://portuguesetreasures.com/products/cork-7-fish-iceberg-pattern-trivet-with-rope-handles"},{"keyword":"portuguese ceramics","category":"Ceramic Homeware","pos_start":"1","pos_end":"1","difference":"0","search_vol":320,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-portuguese-ceramics"},{"keyword":"cork flower pot","category":"Cork Accessories","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-cork-flower-pots"},{"keyword":"dark brown cork coasters","category":"Cork Placemats","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters-brown-cork-coasters"},{"keyword":"hand painted portuguese ceramics","category":"Ceramic Homeware","pos_start":"1","pos_end":"1","difference":"0","search_vol":30,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-portuguese-ceramics"},{"keyword":"cork gifts from portugal","category":"Cork Gifts","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"cork fruit bowl","category":"Bowls & Trays","pos_start":"1","pos_end":"1","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/products/cork-bowl"},{"keyword":"leather boots portugal","category":"Fashion","pos_start":"1","pos_end":"1","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/products/traditional-leather-boots-with-laces-and-recycled-car-tyres-soles-made-in-portugal-mens-and-womens"},{"keyword":"cork tiles hand roller","category":"Cork Accessories","pos_start":"1","pos_end":"1","difference":"0","search_vol":0,"url":"https://portuguesetreasures.com/products/hand-roller-for-cork-tiles"},{"keyword":"portuguese ceramics online","category":"Ceramic Homeware","pos_start":"1","pos_end":"1","difference":"0","search_vol":30,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-portuguese-ceramics"},{"keyword":"cork gifts portugal","category":"Cork Gifts","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"cork tiles on stairs","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-stairs"},{"keyword":"portuguese boots","category":"Fashion","pos_start":"1","pos_end":"1","difference":"0","search_vol":70,"url":"https://portuguesetreasures.com/products/traditional-leather-boots-with-laces-and-recycled-car-tyres-soles-made-in-portugal-mens-and-womens"},{"keyword":"portuguese cork placemats","category":"Cork Placemats","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"portuguese leather boots","category":"Fashion","pos_start":"1","pos_end":"1","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/products/traditional-leather-boots-with-laces-and-recycled-car-tyres-soles-made-in-portugal-mens-and-womens"},{"keyword":"cork flooring portugal","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring"},{"keyword":"portuguese sheepskin slippers","category":"Fashion","pos_start":"1","pos_end":"1","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/collections/fashion-footwear-sheepskin-slippers-insoles"},{"keyword":"portuguese cork tiles","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring"},{"keyword":"portuguese bowls","category":"Ceramic Homeware","pos_start":"1","pos_end":"1","difference":"0","search_vol":50,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-portuguese-ceramic-bowls"},{"keyword":"portuguese straw bags","category":"Cork Accessories","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/fashion-organic-reed-baskets"},{"keyword":"portuguese kitchen tiles","category":"Portuguese Tiles","pos_start":"1","pos_end":"1","difference":"0","search_vol":140,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles-kitchen"},{"keyword":"can cork floors be refinished","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/refinishing-cork-floors-what-you-need-to-know"},{"keyword":"refinishing cork floors","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/refinishing-cork-floors-what-you-need-to-know"},{"keyword":"alternatives to carpet flooring","category":"Other","pos_start":"1","pos_end":"1","difference":"0","search_vol":260,"url":"https://portuguesetreasures.com/blogs/news/best-alternatives-carpet-flooring"},{"keyword":"are cork floors waterproof","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/are-cork-floors-waterproof"},{"keyword":"glue down cork flooring vs floating","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/glue-down-cork-flooring-vs-floating-cork-flooring"},{"keyword":"is cork flooring good for bedrooms","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-good-for-bedrooms"},{"keyword":"what is the best cork flooring","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/best-cork-flooring-brands"},{"keyword":"cork floor home gym","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-good-for-home-gyms"},{"keyword":"cork flooring vs vinyl plank","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-luxury-vinyl-flooring-advantages-cost"},{"keyword":"cork vs rubber flooring","category":"Cork Accessories","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-rubber-flooring-advantages-cost"},{"keyword":"is cork flooring good for basements","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-good-for-basements"},{"keyword":"cork floor stairs","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-stairs"},{"keyword":"is cork flooring good for home gyms","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-good-for-home-gyms"},{"keyword":"cork flooring for stairs","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":30,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-stairs"},{"keyword":"cork flooring for basement","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-basement"},{"keyword":"cork flooring for yoga studio","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-studio"},{"keyword":"are cork placemats good","category":"Cork Placemats","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-placemats-explained"},{"keyword":"are cork placemats heat resistant","category":"Cork Placemats","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-placemats-explained"},{"keyword":"are cork placemats recyclable","category":"Cork Placemats","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-placemats-explained"},{"keyword":"does cork swell when wet","category":"Cork Accessories","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/what-happens-if-cork-gets-wet"},{"keyword":"cleaning cork floor tiles","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/best-way-to-clean-cork-floors"},{"keyword":"how to decorate cork board","category":"Cork Boards","pos_start":"1","pos_end":"1","difference":"0","search_vol":30,"url":"https://portuguesetreasures.com/blogs/news/decorate-cork-boards"},{"keyword":"cork underlayment pros and cons","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-underlayment-pros-cons"},{"keyword":"best cork flooring brands","category":"Cork Floors","pos_start":"1","pos_end":"1","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/best-cork-flooring-brands"},{"keyword":"portuguese tiles kitchen","category":"Portuguese Tiles","pos_start":"1","pos_end":"1","difference":"0","search_vol":140,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles-kitchen"},{"keyword":"portuguese treasures","category":"Portuguese Tiles","pos_start":"1","pos_end":"1","difference":"0","search_vol":170,"url":"https://portuguesetreasures.com/"},{"keyword":"boots made in portugal","category":"Fashion","pos_start":"2","pos_end":"1","difference":"1","search_vol":30,"url":"https://portuguesetreasures.com/products/traditional-leather-boots-with-laces-and-recycled-car-tyres-soles-made-in-portugal-mens-and-womens"},{"keyword":"cork christmas gifts","category":"Cork Accessories","pos_start":"2","pos_end":"1","difference":"1","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-gift-ideas"},{"keyword":"no drip olive oil dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"1","difference":"1","search_vol":10,"url":"https://portuguesetreasures.com/products/non-drip-olive-oil-dispenser"},{"keyword":"portuguese ceramic bowl","category":"Ceramic Homeware","pos_start":"2","pos_end":"1","difference":"1","search_vol":20,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-portuguese-ceramic-bowls"},{"keyword":"portuguese plant pots","category":"Vases & Plants","pos_start":"2","pos_end":"1","difference":"1","search_vol":50,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-vases-plant-pots"},{"keyword":"portuguese ceramic tiles","category":"Portuguese Tiles","pos_start":"2","pos_end":"1","difference":"1","search_vol":40,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles"},{"keyword":"cork wall design","category":"Cork Walls","pos_start":"2","pos_end":"1","difference":"1","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"portuguese wall tiles","category":"Portuguese Tiles","pos_start":"2","pos_end":"1","difference":"1","search_vol":70,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles"},{"keyword":"cork ceiling","category":"Cork Walls","pos_start":"3","pos_end":"1","difference":"2","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-ceiling"},{"keyword":"drip free oil dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"3","pos_end":"1","difference":"2","search_vol":10,"url":"https://portuguesetreasures.com/products/non-drip-olive-oil-dispenser"},{"keyword":"large cork notice boards","category":"Cork Boards","pos_start":"3","pos_end":"1","difference":"2","search_vol":1900,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-large-cork-notice-boards"},{"keyword":"best cork flooring","category":"Cork Floors","pos_start":"4","pos_end":"1","difference":"3","search_vol":20,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"cork mouse mat","category":"Cork Pads","pos_start":"5","pos_end":"1","difference":"4","search_vol":50,"url":"https://portuguesetreasures.com/products/cork-mouse-pad"},{"keyword":"can you install cork flooring over laminate","category":"Cork Floors","pos_start":"7","pos_end":"1","difference":"6","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-installation-faqs"},{"keyword":"grey portuguese tiles","category":"Portuguese Tiles","pos_start":"3","pos_end":"1","difference":"2","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles-grey"},{"keyword":"cork pourer","category":"Olive Oil Dispensers & Drizzlers","pos_start":"3","pos_end":"1","difference":"2","search_vol":10,"url":"https://portuguesetreasures.com/products/stainless-steel-cork-freeflow-oil-pourer"},{"keyword":"tyre shoes","category":"Fashion","pos_start":"1","pos_end":"1","difference":"0","search_vol":210,"url":"https://portuguesetreasures.com/products/traditional-leather-shoes-with-recycled-car-tyres-soles-made-in-portugal"},{"keyword":"black cork coasters","category":"Cork Coasters","pos_start":"1","pos_end":"2","difference":"-1","search_vol":20,"url":"https://portuguesetreasures.com/products/dark-cork-coasters-round"},{"keyword":"brown cork coasters","category":"Cork Placemats","pos_start":"1","pos_end":"2","difference":"-1","search_vol":0,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters-brown-cork-coasters"},{"keyword":"portuguese coffee cups","category":"Mugs, Cups, Jugs & Pitchers","pos_start":"1","pos_end":"2","difference":"-1","search_vol":30,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-mugs-cups"},{"keyword":"cork placemats set of 6","category":"Cork Placemats","pos_start":"1","pos_end":"2","difference":"-1","search_vol":30,"url":"https://portuguesetreasures.com/products/set-of-6-dark-cork-placemats-round"},{"keyword":"cork bath mats","category":"Cork Bath Mats","pos_start":"1","pos_end":"2","difference":"-1","search_vol":880,"url":"https://portuguesetreasures.com/products/cork-shower-mat-600x450x15mm"},{"keyword":"cork bathroom mat","category":"Cork Bath Mats","pos_start":"1","pos_end":"2","difference":"-1","search_vol":70,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-bathroom-spa-cork-bathroom-mats"},{"keyword":"is cork flooring good for bathrooms","category":"Cork Floors","pos_start":"1","pos_end":"2","difference":"-1","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/your-guide-to-using-cork-floors-in-a-bathroom"},{"keyword":"cork flooring vs hardwood","category":"Cork Floors","pos_start":"1","pos_end":"2","difference":"-1","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-hardwood-advantages-cost"},{"keyword":"cork flooring vs laminate","category":"Cork Floors","pos_start":"1","pos_end":"2","difference":"-1","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-laminate-advantages-cost"},{"keyword":"cork sauna mats","category":"Cork Placemats","pos_start":"1","pos_end":"2","difference":"-1","search_vol":0,"url":"https://portuguesetreasures.com/products/cork-sauna-mat-450x300x12mm"},{"keyword":"cork placemats and coasters","category":"Cork Placemats","pos_start":"1","pos_end":"2","difference":"-1","search_vol":260,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"portuguese style tiles","category":"Portuguese Tiles","pos_start":"1","pos_end":"2","difference":"-1","search_vol":70,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles-bathroom"},{"keyword":"black cork placemats","category":"Cork Placemats","pos_start":"2","pos_end":"2","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/products/set-of-4-twist-cork-placemats-round"},{"keyword":"olive wood fruit bowl","category":"Olive Wood","pos_start":"2","pos_end":"2","difference":"0","search_vol":320,"url":"https://portuguesetreasures.com/products/olive-wood-bowl"},{"keyword":"cork plant pot","category":"Cork Accessories","pos_start":"2","pos_end":"2","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-cork-flower-pots"},{"keyword":"olive wood salad bowl","category":"Olive Wood","pos_start":"2","pos_end":"2","difference":"0","search_vol":110,"url":"https://portuguesetreasures.com/products/olive-wood-bowl"},{"keyword":"cork planter pot","category":"Cork Accessories","pos_start":"2","pos_end":"2","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-cork-flower-pots"},{"keyword":"cork bark wall panels","category":"Cork Bark","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/products/virgin-cork-bark-tiles-panels-300-x-300-x-25-mm"},{"keyword":"goa tiles","category":"Portuguese Tiles","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/products/hand-painted-portuguese-tiles-goa"},{"keyword":"ceramic olive oil dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"2","difference":"0","search_vol":590,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers-ceramic-dispensers"},{"keyword":"portugal souvenirs online","category":"Cork Gifts","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"cork wall tiles ireland","category":"Cork Walls","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-wall-tiles-ireland"},{"keyword":"interlocking cork flooring","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-interlocking-floors"},{"keyword":"can you use cork flooring in a bathroom","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/your-guide-to-using-cork-floors-in-a-bathroom"},{"keyword":"can you use cork flooring in a kitchen","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-kitchen-flooring-pros-cons"},{"keyword":"ceramic flower pendant light","category":"Pendant Lights","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/products/ceramic-flower-pendant-light-viana-beige"},{"keyword":"is cork floor good for kitchen","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-kitchen-flooring-pros-cons"},{"keyword":"cork kitchen mat","category":"Cork Placemats","pos_start":"2","pos_end":"2","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters-cork-kitchen-mats"},{"keyword":"is cork flooring good for dogs","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-for-dogs-durable-pet-friendly"},{"keyword":"is cork flooring pet friendly","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-for-dogs-durable-pet-friendly"},{"keyword":"cork heat mats","category":"Cork Placemats","pos_start":"2","pos_end":"2","difference":"0","search_vol":50,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-hot-pot-stands-trivets-cork-heat-mats"},{"keyword":"alternatives to laminate flooring","category":"Other","pos_start":"2","pos_end":"2","difference":"0","search_vol":110,"url":"https://portuguesetreasures.com/blogs/news/best-alternatives-laminate-flooring"},{"keyword":"cork flooring vs bamboo flooring","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-bamboo-flooring-advantages-cost"},{"keyword":"olive oil dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"2","difference":"0","search_vol":2400,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers"},{"keyword":"cork flooring vs carpet","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-carpet-advantages-cost"},{"keyword":"is cork flooring soundproof","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/how-effective-is-cork-for-soundproofing-walls-and-floors"},{"keyword":"cork flooring for home gym","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-good-for-home-gyms"},{"keyword":"cork flooring bedroom","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-bedroom"},{"keyword":"cork insulation pros and cons","category":"Cork Insulation","pos_start":"2","pos_end":"2","difference":"0","search_vol":30,"url":"https://portuguesetreasures.com/blogs/news/cork-insulation-pros-cons"},{"keyword":"can you install cork flooring over tile","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-installation-faqs"},{"keyword":"cork mouse pads","category":"Cork Pads","pos_start":"2","pos_end":"2","difference":"0","search_vol":0,"url":"https://portuguesetreasures.com/products/cork-mouse-pad"},{"keyword":"can cork flooring get wet","category":"Cork Floors","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/are-cork-floors-waterproof"},{"keyword":"is cork mold resistant","category":"Cork Accessories","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/is-cork-mould-resistant"},{"keyword":"how to remove mold from cork","category":"Cork Accessories","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/how-to-remove-mould-from-cork"},{"keyword":"can you paint cork board","category":"Cork Boards","pos_start":"2","pos_end":"2","difference":"0","search_vol":140,"url":"https://portuguesetreasures.com/blogs/news/can-you-paint-cork-board"},{"keyword":"olive oil dispenser bottle","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"2","difference":"0","search_vol":320,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers"},{"keyword":"portuguese floor tiles","category":"Portuguese Tiles","pos_start":"2","pos_end":"2","difference":"0","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles"},{"keyword":"portuguese tiles","category":"Portuguese Tiles","pos_start":"2","pos_end":"2","difference":"0","search_vol":1600,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles"},{"keyword":"portuguese blue tiles","category":"Portuguese Tiles","pos_start":"3","pos_end":"2","difference":"1","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles-blue"},{"keyword":"cork ceiling panels","category":"Cork Walls","pos_start":"3","pos_end":"2","difference":"1","search_vol":70,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-ceiling"},{"keyword":"dark grey cork flooring","category":"Cork Floors","pos_start":"3","pos_end":"2","difference":"1","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-grey"},{"keyword":"cork products","category":"Cork Gifts","pos_start":"3","pos_end":"2","difference":"1","search_vol":110,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"cork place mats","category":"Cork Placemats","pos_start":"3","pos_end":"2","difference":"1","search_vol":210,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"cork pot holder","category":"Cork Trivets & Hot Pot Stands","pos_start":"5","pos_end":"2","difference":"3","search_vol":10,"url":"https://portuguesetreasures.com/products/cork-hot-pads-pot-holders-trivets"},{"keyword":"coimbra tiles","category":"Portuguese Tiles","pos_start":"5","pos_end":"2","difference":"3","search_vol":10,"url":"https://portuguesetreasures.com/products/hand-painted-portuguese-tiles-coimbra"},{"keyword":"green ceramic coasters","category":"Ceramic Homeware","pos_start":"5","pos_end":"2","difference":"3","search_vol":40,"url":"https://portuguesetreasures.com/products/set-of-2-ceramic-coasters-azulejo-mint-green"},{"keyword":"pink ceramic coasters","category":"Ceramic Homeware","pos_start":"5","pos_end":"2","difference":"3","search_vol":20,"url":"https://portuguesetreasures.com/products/set-of-2-ceramic-coasters-azulejo-pink"},{"keyword":"cork kitchen flooring","category":"Cork Floors","pos_start":"8","pos_end":"2","difference":"6","search_vol":590,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-kitchen"},{"keyword":"portugal tiles","category":"Portuguese Tiles","pos_start":"8","pos_end":"2","difference":"6","search_vol":1600,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles"},{"keyword":"merino sheepskin slippers","category":"Fashion","pos_start":"10","pos_end":"2","difference":"8","search_vol":10,"url":"https://portuguesetreasures.com/products/merino-sheepskin-moccasin-slippers"},{"keyword":"cork board push pin","category":"Push Pins","pos_start":"2","pos_end":"2","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-push-pins"},{"keyword":"portuguese coffee mugs","category":"Mugs, Cups, Jugs & Pitchers","pos_start":"1","pos_end":"2","difference":"-1","search_vol":20,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-mugs-cups"},{"keyword":"cork notice board 900 x 600","category":"Cork Boards","pos_start":"2","pos_end":"2","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/products/extra-large-natural-cork-notice-memo-board-900x600mm"},{"keyword":"cork bath mat","category":"Cork Bath Mats","pos_start":"1","pos_end":"3","difference":"-2","search_vol":20,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-bathroom-spa-cork-bathroom-mats"},{"keyword":"are cork floors expensive","category":"Cork Floors","pos_start":"1","pos_end":"3","difference":"-2","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-hardwood-advantages-cost"},{"keyword":"cork shower mat","category":"Cork Bath Mats","pos_start":"1","pos_end":"3","difference":"-2","search_vol":70,"url":"https://portuguesetreasures.com/products/cork-shower-mat-600x450x15mm"},{"keyword":"tapas bowls","category":"Bowls & Trays","pos_start":"2","pos_end":"3","difference":"-1","search_vol":1000,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-accessories-utensils-tapas-bowls"},{"keyword":"cork table mats and coasters","category":"Cork Placemats","pos_start":"2","pos_end":"3","difference":"-1","search_vol":260,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"arabic tiles","category":"Arabic Tiles","pos_start":"3","pos_end":"3","difference":"0","search_vol":140,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-arabic-tiles"},{"keyword":"8mm cork tiles","category":"Cork Boards","pos_start":"3","pos_end":"3","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-twist-black-8mm-thick"},{"keyword":"cork heat pads","category":"Cork Placemats","pos_start":"3","pos_end":"3","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-hot-pot-stands-trivets-cork-heat-mats"},{"keyword":"cork pot stand","category":"Cork Pads","pos_start":"3","pos_end":"3","difference":"0","search_vol":70,"url":"https://portuguesetreasures.com/products/natural-pattern-cork-round-chunky-hot-pads-1"},{"keyword":"grey cork flooring","category":"Cork Floors","pos_start":"3","pos_end":"3","difference":"0","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-grey"},{"keyword":"terracotta bowls","category":"Terracotta","pos_start":"3","pos_end":"3","difference":"0","search_vol":480,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-bowls-trays-terracotta-bowls"},{"keyword":"rectangular cork placemats","category":"Cork Placemats","pos_start":"3","pos_end":"3","difference":"0","search_vol":70,"url":"https://portuguesetreasures.com/products/rectangular-cork-placemats-table-mats-dining-iceberg-pattern"},{"keyword":"cork placemats","category":"Cork Placemats","pos_start":"3","pos_end":"3","difference":"0","search_vol":1900,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"is cork flooring durable with dogs","category":"Cork Floors","pos_start":"3","pos_end":"3","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-for-dogs-durable-pet-friendly"},{"keyword":"cork flooring ireland","category":"Cork Floors","pos_start":"3","pos_end":"3","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-wall-tiles-ireland"},{"keyword":"cork gym flooring","category":"Cork Accessories","pos_start":"3","pos_end":"3","difference":"0","search_vol":50,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-good-for-home-gyms"},{"keyword":"cork flooring in bathroom pros and cons","category":"Cork Floors","pos_start":"3","pos_end":"3","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/blogs/news/cork-bathroom-flooring-pros-cons"},{"keyword":"cork flooring kitchen pros and cons","category":"Cork Floors","pos_start":"3","pos_end":"3","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/blogs/news/cork-kitchen-flooring-pros-cons"},{"keyword":"cork flooring recording studio","category":"Cork Floors","pos_start":"3","pos_end":"3","difference":"0","search_vol":0,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-studio"},{"keyword":"green portuguese tiles","category":"Portuguese Tiles","pos_start":"4","pos_end":"3","difference":"1","search_vol":10,"url":"https://portuguesetreasures.com/products/handmade-portuguese-frame-tiles-plain-green"},{"keyword":"olive wood bowl","category":"Olive Wood","pos_start":"4","pos_end":"3","difference":"1","search_vol":320,"url":"https://portuguesetreasures.com/products/olive-wood-bowl"},{"keyword":"cork tiles for kitchen","category":"Cork Floors","pos_start":"4","pos_end":"3","difference":"1","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-kitchen"},{"keyword":"gifts from portugal","category":"Cork Gifts","pos_start":"4","pos_end":"3","difference":"1","search_vol":50,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"portugal gifts","category":"Cork Gifts","pos_start":"4","pos_end":"3","difference":"1","search_vol":260,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"cork table mats","category":"Cork Placemats","pos_start":"4","pos_end":"3","difference":"1","search_vol":480,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"best cork flooring uk","category":"Cork Floors","pos_start":"4","pos_end":"3","difference":"1","search_vol":40,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"portuguese homeware","category":"Portuguese Tiles","pos_start":"4","pos_end":"3","difference":"1","search_vol":140,"url":"https://portuguesetreasures.com/"},{"keyword":"disadvantages of cork flooring","category":"Cork Floors","pos_start":"4","pos_end":"3","difference":"1","search_vol":20,"url":"https://portuguesetreasures.com/blogs/news/pros-and-cons-of-cork-flooring"},{"keyword":"olive oil dispenser uk","category":"Olive Oil Dispensers & Drizzlers","pos_start":"4","pos_end":"3","difference":"1","search_vol":170,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers"},{"keyword":"chelsea boots portugal","category":"Fashion","pos_start":"5","pos_end":"3","difference":"2","search_vol":10,"url":"https://portuguesetreasures.com/products/traditional-chelsea-leather-boots-with-and-recycled-car-tyres-soles-made-in-portugal"},{"keyword":"portuguese azulejo tiles","category":"Portuguese Tiles","pos_start":"5","pos_end":"3","difference":"2","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles"},{"keyword":"cork flooring bathroom","category":"Cork Floors","pos_start":"6","pos_end":"3","difference":"3","search_vol":720,"url":"https://portuguesetreasures.com/blogs/news/your-guide-to-using-cork-floors-in-a-bathroom"},{"keyword":"cork notice boards for kitchen","category":"Cork Boards","pos_start":"6","pos_end":"3","difference":"3","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"cork hot pads","category":"Cork Pads","pos_start":"6","pos_end":"3","difference":"3","search_vol":10,"url":"https://portuguesetreasures.com/products/natural-pattern-cork-round-chunky-hot-pads"},{"keyword":"cork board","category":"Cork Boards","pos_start":"6","pos_end":"3","difference":"3","search_vol":14800,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"cork bathroom flooring","category":"Cork Accessories","pos_start":"8","pos_end":"3","difference":"5","search_vol":720,"url":"https://portuguesetreasures.com/blogs/news/your-guide-to-using-cork-floors-in-a-bathroom"},{"keyword":"small cork notice board","category":"Cork Boards","pos_start":"9","pos_end":"3","difference":"6","search_vol":40,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"large cork board","category":"Cork Boards","pos_start":"12","pos_end":"3","difference":"9","search_vol":1900,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-large-cork-notice-boards"},{"keyword":"is cork flooring expensive","category":"Cork Floors","pos_start":"1","pos_end":"4","difference":"-3","search_vol":20,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-hardwood-advantages-cost"},{"keyword":"portuguese shoes","category":"Cork Accessories","pos_start":"1","pos_end":"4","difference":"-3","search_vol":260,"url":"https://portuguesetreasures.com/collections/fashion-footwear"},{"keyword":"olive oil ceramic dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"4","difference":"-2","search_vol":590,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers-ceramic-dispensers"},{"keyword":"olive wood bowls","category":"Olive Wood","pos_start":"3","pos_end":"4","difference":"-1","search_vol":320,"url":"https://portuguesetreasures.com/products/olive-wood-bowl"},{"keyword":"cork desk mats","category":"Cork Pads","pos_start":"3","pos_end":"4","difference":"-1","search_vol":0,"url":"https://portuguesetreasures.com/products/natural-cork-desk-pad"},{"keyword":"red cork flooring","category":"Cork Floors","pos_start":"4","pos_end":"4","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-red"},{"keyword":"cheap cork floor tiles","category":"Cork Floors","pos_start":"4","pos_end":"4","difference":"0","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-cheap"},{"keyword":"cork gym mats","category":"Cork Yoga Products","pos_start":"4","pos_end":"4","difference":"0","search_vol":0,"url":"https://portuguesetreasures.com/collections/wellbeing-yoga-accessories-cork-gym-mats"},{"keyword":"cork tray","category":"Bowls & Trays","pos_start":"4","pos_end":"4","difference":"0","search_vol":170,"url":"https://portuguesetreasures.com/products/cork-trays-round-square-rectangular"},{"keyword":"cork wall tiles for pinboard","category":"Cork Boards","pos_start":"5","pos_end":"4","difference":"1","search_vol":30,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-natural"},{"keyword":"cork trays","category":"Bowls & Trays","pos_start":"6","pos_end":"4","difference":"2","search_vol":170,"url":"https://portuguesetreasures.com/products/cork-trays-round-square-rectangular"},{"keyword":"cork desk pad","category":"Cork Pads","pos_start":"7","pos_end":"4","difference":"3","search_vol":30,"url":"https://portuguesetreasures.com/products/natural-cork-desk-pad"},{"keyword":"portuguese gifts","category":"Cork Gifts","pos_start":"7","pos_end":"4","difference":"3","search_vol":260,"url":"https://portuguesetreasures.com/collections/cork-gifts-from-portugal"},{"keyword":"interlocking cork floor tiles","category":"Cork Floors","pos_start":"7","pos_end":"4","difference":"3","search_vol":40,"url":"https://portuguesetreasures.com/products/naturetrend-cork-interlocking-floors"},{"keyword":"portuguese vases","category":"Vases & Plants","pos_start":"8","pos_end":"4","difference":"4","search_vol":50,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-vases-plant-pots"},{"keyword":"cork olive oil pourer","category":"Olive Oil Dispensers & Drizzlers","pos_start":"9","pos_end":"4","difference":"5","search_vol":10,"url":"https://portuguesetreasures.com/products/stainless-steel-cork-freeflow-oil-pourer"},{"keyword":"cork backed placemats set of 6","category":"Cork Placemats","pos_start":"9","pos_end":"4","difference":"5","search_vol":90,"url":"https://portuguesetreasures.com/products/set-of-6-dark-cork-placemats-round"},{"keyword":"cork kitchen floor","category":"Cork Accessories","pos_start":"9","pos_end":"4","difference":"5","search_vol":590,"url":"https://portuguesetreasures.com/blogs/news/kitchen-cork-flooring-ideas"},{"keyword":"cork board gift","category":"Cork Gifts","pos_start":"15","pos_end":"4","difference":"11","search_vol":10,"url":"https://portuguesetreasures.com/collections/cork-board-gifts"},{"keyword":"cork underlay","category":"Cork Floors","pos_start":"4","pos_end":"4","difference":"0","search_vol":720,"url":"https://portuguesetreasures.com/blogs/news/cork-underlayment-pros-cons"},{"keyword":"black ceramic coasters","category":"Ceramic Homeware","pos_start":"4","pos_end":"4","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/products/set-of-2-ceramic-coasters-azulejo-black"},{"keyword":"vintage olive oil dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"5","difference":"-3","search_vol":50,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers"},{"keyword":"stainless steel olive oil dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"5","difference":"-3","search_vol":70,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers-stainless-steel-dispensers"},{"keyword":"portuguese tiles uk","category":"Portuguese Tiles","pos_start":"2","pos_end":"5","difference":"-3","search_vol":210,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles"},{"keyword":"portugal shoes","category":"Fashion","pos_start":"3","pos_end":"5","difference":"-2","search_vol":140,"url":"https://portuguesetreasures.com/products/traditional-leather-shoes-with-recycled-car-tyres-soles-made-in-portugal"},{"keyword":"is cork floor durable","category":"Cork Floors","pos_start":"3","pos_end":"5","difference":"-2","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/heres-why-cork-floors-are-very-durable"},{"keyword":"cork notice board","category":"Cork Boards","pos_start":"3","pos_end":"5","difference":"-2","search_vol":1600,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"sealed cork floor tiles","category":"Cork Floors","pos_start":"3","pos_end":"5","difference":"-2","search_vol":50,"url":"https://portuguesetreasures.com/products/spectrum-glue-down-floor"},{"keyword":"cork bathroom tiles","category":"Cork Accessories","pos_start":"4","pos_end":"5","difference":"-1","search_vol":210,"url":"https://portuguesetreasures.com/blogs/news/your-guide-to-using-cork-floors-in-a-bathroom"},{"keyword":"cork facade","category":"Cork Panels","pos_start":"4","pos_end":"5","difference":"-1","search_vol":30,"url":"https://portuguesetreasures.com/collections/interior-design-cork-insulation-facade-panels"},{"keyword":"cork floor tiles bathroom","category":"Cork Floors","pos_start":"4","pos_end":"5","difference":"-1","search_vol":50,"url":"https://portuguesetreasures.com/blogs/news/your-guide-to-using-cork-floors-in-a-bathroom"},{"keyword":"cork hot pot stands","category":"Cork Trivets & Hot Pot Stands","pos_start":"5","pos_end":"5","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-hot-pot-stands-trivets-cork-hot-pads"},{"keyword":"portuguese tableware","category":"Cork Accessories","pos_start":"7","pos_end":"5","difference":"2","search_vol":170,"url":"https://portuguesetreasures.com/collections/tableware"},{"keyword":"cork coasters","category":"Cork Coasters","pos_start":"8","pos_end":"5","difference":"3","search_vol":1300,"url":"https://portuguesetreasures.com/products/thick-round-cork-coasters-pack-of-6"},{"keyword":"cork cladding panels","category":"Cork Panels","pos_start":"9","pos_end":"5","difference":"4","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-insulation-facade-panels"},{"keyword":"can cork flooring be used outside","category":"Cork Floors","pos_start":"9","pos_end":"5","difference":"4","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/pros-and-cons-of-cork-flooring"},{"keyword":"cork squares","category":"Cork Boards","pos_start":"9","pos_end":"5","difference":"4","search_vol":70,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-natural"},{"keyword":"where to buy cork flooring","category":"Cork Floors","pos_start":"10","pos_end":"5","difference":"5","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"cork table protector","category":"Cork Pads","pos_start":"12","pos_end":"5","difference":"7","search_vol":20,"url":"https://portuguesetreasures.com/products/cork-desk-pad-terrazzo"},{"keyword":"cork serving tray","category":"Bowls & Trays","pos_start":"5","pos_end":"5","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/products/cork-square-tray"},{"keyword":"black cork flooring","category":"Cork Floors","pos_start":"5","pos_end":"5","difference":"0","search_vol":40,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-black"},{"keyword":"portuguese mugs","category":"Stoneware","pos_start":"1","pos_end":"6","difference":"-5","search_vol":90,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-mugs-cups-stoneware"},{"keyword":"large cork placemats","category":"Cork Placemats","pos_start":"2","pos_end":"6","difference":"-4","search_vol":50,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"tapas serving dishes","category":"Bowls & Trays","pos_start":"2","pos_end":"6","difference":"-4","search_vol":210,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-accessories-utensils-tapas-bowls"},{"keyword":"olive oil drizzler","category":"Olive Oil Dispensers & Drizzlers","pos_start":"2","pos_end":"6","difference":"-4","search_vol":390,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers"},{"keyword":"cork pin boards","category":"Cork Boards","pos_start":"3","pos_end":"6","difference":"-3","search_vol":1300,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"cork flooring living room","category":"Cork Floors","pos_start":"3","pos_end":"6","difference":"-3","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-living-room"},{"keyword":"cork tiles for bathroom","category":"Cork Tiles","pos_start":"4","pos_end":"6","difference":"-2","search_vol":210,"url":"https://portuguesetreasures.com/blogs/news/your-guide-to-using-cork-floors-in-a-bathroom"},{"keyword":"cork acoustic panels","category":"Cork Walls","pos_start":"5","pos_end":"6","difference":"-1","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-acoustic-panels"},{"keyword":"cork trivet","category":"Cork Trivets & Hot Pot Stands","pos_start":"5","pos_end":"6","difference":"-1","search_vol":260,"url":"https://portuguesetreasures.com/products/square-chunky-cork-hot-pot-pan-stands-pads-trivets-with-rope-handle-20x20cm"},{"keyword":"cork wall","category":"Cork Walls","pos_start":"5","pos_end":"6","difference":"-1","search_vol":470,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cheap cork wall tiles","category":"Cork Walls","pos_start":"7","pos_end":"6","difference":"1","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-cheap"},{"keyword":"cost of cork flooring","category":"Cork Floors","pos_start":"7","pos_end":"6","difference":"1","search_vol":40,"url":"https://portuguesetreasures.com/blogs/news/cork-flooring-vs-rubber-flooring-advantages-cost"},{"keyword":"cork wall tiles self adhesive","category":"Cork Walls","pos_start":"7","pos_end":"6","difference":"1","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-self-adhesive-walls"},{"keyword":"benefits of cork flooring","category":"Cork Floors","pos_start":"8","pos_end":"6","difference":"2","search_vol":30,"url":"https://portuguesetreasures.com/blogs/news/pros-and-cons-of-cork-flooring"},{"keyword":"cork trivets","category":"Cork Trivets & Hot Pot Stands","pos_start":"8","pos_end":"6","difference":"2","search_vol":260,"url":"https://portuguesetreasures.com/products/square-chunky-cork-hot-pot-pan-stands-pads-trivets-with-rope-handle-20x20cm"},{"keyword":"decorative cork wall tiles","category":"Cork Walls","pos_start":"9","pos_end":"6","difference":"3","search_vol":40,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cork boards","category":"Cork Boards","pos_start":"10","pos_end":"6","difference":"4","search_vol":14800,"url":"https://portuguesetreasures.com/blogs/news/cork-boards-explained"},{"keyword":"glue down cork tiles","category":"Cork Tiles","pos_start":"10","pos_end":"6","difference":"4","search_vol":30,"url":"https://portuguesetreasures.com/blogs/news/glue-down-cork-flooring-vs-floating-cork-flooring"},{"keyword":"ceramic oil dispenser","category":"Olive Oil Dispensers & Drizzlers","pos_start":"14","pos_end":"6","difference":"8","search_vol":590,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-olive-oil-dispensers-pourers"},{"keyword":"organic cork","category":"Cork Walls","pos_start":"23","pos_end":"6","difference":"17","search_vol":40,"url":"https://portuguesetreasures.com/products/cork-wall-design-organic-blocks-strips-infinity"},{"keyword":"push pins for cork board","category":"Push Pins","pos_start":"6","pos_end":"6","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-push-pins"},{"keyword":"cork bark tile","category":"Cork Bark","pos_start":"2","pos_end":"7","difference":"-5","search_vol":30,"url":"https://portuguesetreasures.com/products/virgin-cork-bark-tiles-panels-600-x-300-x-25-mm"},{"keyword":"cork bark panels","category":"Cork Bark","pos_start":"3","pos_end":"7","difference":"-4","search_vol":20,"url":"https://portuguesetreasures.com/products/natural-cork-bark-tiles"},{"keyword":"cork ceiling tiles","category":"Cork Walls","pos_start":"3","pos_end":"7","difference":"-4","search_vol":70,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-ceiling"},{"keyword":"portuguese dinnerware","category":"Cork Accessories","pos_start":"4","pos_end":"7","difference":"-3","search_vol":170,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-plates-dinner-sets"},{"keyword":"cork pin board","category":"Cork Boards","pos_start":"4","pos_end":"7","difference":"-3","search_vol":1300,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"thick cork board","category":"Cork Sheets","pos_start":"5","pos_end":"7","difference":"-2","search_vol":170,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"cork cladding","category":"Cork Panels","pos_start":"6","pos_end":"7","difference":"-1","search_vol":210,"url":"https://portuguesetreasures.com/collections/interior-design-cork-insulation-facade-panels"},{"keyword":"cork wall board","category":"Cork Boards","pos_start":"6","pos_end":"7","difference":"-1","search_vol":1900,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-natural"},{"keyword":"cork walls","category":"Cork Walls","pos_start":"6","pos_end":"7","difference":"-1","search_vol":190,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"expanded cork insulation","category":"Cork Insulation","pos_start":"8","pos_end":"7","difference":"1","search_vol":40,"url":"https://portuguesetreasures.com/products/expanded-cork-insulation-boards-80mm"},{"keyword":"3d cork wall tiles","category":"Cork Walls","pos_start":"8","pos_end":"7","difference":"1","search_vol":30,"url":"https://portuguesetreasures.com/products/tatami-3d-cork-wall-tiles"},{"keyword":"cork flooring pros and cons","category":"Cork Floors","pos_start":"8","pos_end":"7","difference":"1","search_vol":110,"url":"https://portuguesetreasures.com/blogs/news/pros-and-cons-of-cork-flooring"},{"keyword":"cork floor samples","category":"Cork Floors","pos_start":"9","pos_end":"7","difference":"2","search_vol":30,"url":"https://portuguesetreasures.com/products/naturtrend-cork-interlocking-floors-samples"},{"keyword":"cork desk mat","category":"Cork Pads","pos_start":"9","pos_end":"7","difference":"2","search_vol":140,"url":"https://portuguesetreasures.com/products/cork-desk-pad-terrazzo"},{"keyword":"cork wall tiles","category":"Cork Walls","pos_start":"9","pos_end":"7","difference":"2","search_vol":1600,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"how much is cork board","category":"Cork Boards","pos_start":"22","pos_end":"7","difference":"15","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"casa cubista","category":"Ceramic Tiles","pos_start":"New keyword","pos_end":"7","difference":"New keyword","search_vol":140,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-and-dining-casa-cubista-ceramics"},{"keyword":"glue down cork flooring","category":"Cork Floors","pos_start":"7","pos_end":"7","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/blogs/news/glue-down-cork-flooring-vs-floating-cork-flooring"},{"keyword":"3D cork tiles","category":"Cork Walls","pos_start":"4","pos_end":"8","difference":"-4","search_vol":10,"url":"https://portuguesetreasures.com/products/tatami-3d-cork-wall-tiles"},{"keyword":"cork mats","category":"Cork Placemats","pos_start":"8","pos_end":"8","difference":"0","search_vol":880,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"decorative cork wall panels","category":"Cork Walls","pos_start":"9","pos_end":"8","difference":"1","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"hot pot stand","category":"Cork Trivets & Hot Pot Stands","pos_start":"10","pos_end":"8","difference":"2","search_vol":140,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-hot-pot-stands-trivets"},{"keyword":"cheap cork notice boards","category":"Cork Boards","pos_start":"16","pos_end":"8","difference":"8","search_vol":90,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"acoustic cork wall tiles","category":"Cork Walls","pos_start":"8","pos_end":"8","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-acoustic-panels"},{"keyword":"cork bowl","category":"Bowls & Trays","pos_start":"1","pos_end":"9","difference":"-8","search_vol":50,"url":"https://portuguesetreasures.com/products/cork-bowl"},{"keyword":"interlocking cork tiles","category":"Cork Floors","pos_start":"4","pos_end":"9","difference":"-5","search_vol":10,"url":"https://portuguesetreasures.com/products/naturetrend-cork-interlocking-floors"},{"keyword":"cork board wall panels","category":"Cork Boards","pos_start":"7","pos_end":"9","difference":"-2","search_vol":50,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-natural"},{"keyword":"self adhesive cork wall tiles","category":"Cork Walls","pos_start":"7","pos_end":"9","difference":"-2","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-self-adhesive-walls"},{"keyword":"thick cork tiles","category":"Cork Boards","pos_start":"7","pos_end":"9","difference":"-2","search_vol":70,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-natural"},{"keyword":"portuguese bags","category":"Cork Accessories","pos_start":"7","pos_end":"9","difference":"-2","search_vol":90,"url":"https://portuguesetreasures.com/collections/fashion-organic-reed-baskets"},{"keyword":"where to buy cork tiles","category":"Cork Tiles","pos_start":"8","pos_end":"9","difference":"-1","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"large cork board sheets","category":"Cork Sheets","pos_start":"8","pos_end":"9","difference":"-1","search_vol":140,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"cork flooring prices","category":"Cork Floors","pos_start":"9","pos_end":"9","difference":"0","search_vol":20,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring"},{"keyword":"cork table","category":"Cork Placemats","pos_start":"9","pos_end":"9","difference":"0","search_vol":260,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"round cork placemats","category":"Cork Placemats","pos_start":"9","pos_end":"9","difference":"0","search_vol":210,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"sauna mat","category":"Cork Placemats","pos_start":"9","pos_end":"9","difference":"0","search_vol":110,"url":"https://portuguesetreasures.com/products/cork-sauna-mat-450x300x12mm"},{"keyword":"cork wall covering roll","category":"Cork Rolls","pos_start":"10","pos_end":"9","difference":"1","search_vol":40,"url":"https://portuguesetreasures.com/collections/interior-design-cork-rolls"},{"keyword":"cork insulation board","category":"Cork Insulation","pos_start":"10","pos_end":"9","difference":"1","search_vol":260,"url":"https://portuguesetreasures.com/products/expanded-cork-insulation-boards-60mm"},{"keyword":"cork board tiles","category":"Cork Walls","pos_start":"10","pos_end":"9","difference":"1","search_vol":260,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cork panels for walls","category":"Cork Walls","pos_start":"10","pos_end":"9","difference":"1","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"large pin board for wall","category":"Cork Boards","pos_start":"11","pos_end":"9","difference":"2","search_vol":170,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-large-cork-notice-boards"},{"keyword":"handmade ceramic pendant light","category":"Ceramic Homeware","pos_start":"13","pos_end":"9","difference":"4","search_vol":40,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-ceramic"},{"keyword":"olive wood cutting board","category":"Olive Wood","pos_start":"30","pos_end":"9","difference":"21","search_vol":720,"url":"https://portuguesetreasures.com/blogs/news/olive-wood-boards-explained"},{"keyword":"pin board for wall","category":"Cork Boards","pos_start":"9","pos_end":"9","difference":"0","search_vol":2400,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-large-cork-notice-boards"},{"keyword":"white cork flooring","category":"Cork Floors","pos_start":"9","pos_end":"9","difference":"0","search_vol":140,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-white"},{"keyword":"black cork wall tiles","category":"Cork Boards","pos_start":"4","pos_end":"10","difference":"-6","search_vol":20,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-dark-cork-900-x-600-x-8-mm"},{"keyword":"cork sheets for walls","category":"Cork Sheets","pos_start":"8","pos_end":"10","difference":"-2","search_vol":90,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"glue down cork floor tiles","category":"Cork Floors","pos_start":"8","pos_end":"10","difference":"-2","search_vol":30,"url":"https://portuguesetreasures.com/products/natural-cork-floor-tiles"},{"keyword":"white cork wall tiles","category":"Cork Walls","pos_start":"9","pos_end":"10","difference":"-1","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cork boards for walls","category":"Cork Boards","pos_start":"9","pos_end":"10","difference":"-1","search_vol":1900,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-natural"},{"keyword":"cork wall panels","category":"Cork Walls","pos_start":"10","pos_end":"10","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"expanded cork","category":"Cork Insulation","pos_start":"11","pos_end":"10","difference":"1","search_vol":70,"url":"https://portuguesetreasures.com/products/expanded-cork-insulation-boards-80mm"},{"keyword":"cork roll for wall","category":"Cork Sheets","pos_start":"11","pos_end":"10","difference":"1","search_vol":260,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"cork homeware","category":"Cork Accessories","pos_start":"14","pos_end":"10","difference":"4","search_vol":10,"url":"https://portuguesetreasures.com/collections/cork-products"},{"keyword":"olive wood spoons","category":"Olive Wood","pos_start":"15","pos_end":"10","difference":"5","search_vol":140,"url":"https://portuguesetreasures.com/products/olive-wood-serving-spoon"},{"keyword":"casa cubista mug","category":"Ceramic Tiles","pos_start":"New keyword","pos_end":"10","difference":"New keyword","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-and-dining-casa-cubista-ceramics"},{"keyword":"casa cubista plates","category":"Ceramic Tiles","pos_start":"New keyword","pos_end":"10","difference":"New keyword","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-and-dining-casa-cubista-ceramics"},{"keyword":"casa cubista vase","category":"Ceramic Tiles","pos_start":"New keyword","pos_end":"10","difference":"New keyword","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-and-dining-casa-cubista-ceramics"},{"keyword":"cork pinboard","category":"Cork Boards","pos_start":"4","pos_end":"11","difference":"-7","search_vol":170,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"cork board sheets","category":"Cork Sheets","pos_start":"7","pos_end":"11","difference":"-4","search_vol":210,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"self adhesive cork board tiles","category":"Cork Tiles","pos_start":"9","pos_end":"11","difference":"-2","search_vol":30,"url":"https://portuguesetreasures.com/products/self-adhesive-cork-tiles-50x50cm"},{"keyword":"cork samples","category":"Cork Floors","pos_start":"9","pos_end":"11","difference":"-2","search_vol":20,"url":"https://portuguesetreasures.com/products/naturtrend-cork-interlocking-floors-samples"},{"keyword":"cork for walls","category":"Cork Walls","pos_start":"9","pos_end":"11","difference":"-2","search_vol":1300,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cork floor mat","category":"Cork Bath Mats","pos_start":"10","pos_end":"11","difference":"-1","search_vol":50,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-bathroom-spa-cork-bathroom-mats"},{"keyword":"cork wall covering","category":"Cork Walls","pos_start":"12","pos_end":"11","difference":"1","search_vol":170,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"olive wood kitchen utensils","category":"Olive Wood","pos_start":"13","pos_end":"11","difference":"2","search_vol":90,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-accessories-utensils-olive-wood-kitchen"},{"keyword":"casa cubista bowl","category":"Ceramic Tiles","pos_start":"New keyword","pos_end":"11","difference":"New keyword","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-and-dining-casa-cubista-ceramics"},{"keyword":"cork board wall","category":"Cork Sheets","pos_start":"11","pos_end":"11","difference":"0","search_vol":1900,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"cork notice boards","category":"Cork Boards","pos_start":"4","pos_end":"12","difference":"-8","search_vol":1600,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"cheap cork board sheets","category":"Cork Sheets","pos_start":"8","pos_end":"12","difference":"-4","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets-cheap"},{"keyword":"self adhesive cork tiles","category":"Cork Tiles","pos_start":"9","pos_end":"12","difference":"-3","search_vol":260,"url":"https://portuguesetreasures.com/products/self-adhesive-cork-tiles-50x50cm"},{"keyword":"cork sheets","category":"Cork Sheets","pos_start":"11","pos_end":"12","difference":"-1","search_vol":1600,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"cork floating floor tiles","category":"Cork Floors","pos_start":"11","pos_end":"12","difference":"-1","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-floating-floors"},{"keyword":"self adhesive cork","category":"Cork Walls","pos_start":"12","pos_end":"12","difference":"0","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-self-adhesive-walls"},{"keyword":"cork wall tiles uk","category":"Cork Boards","pos_start":"13","pos_end":"12","difference":"1","search_vol":170,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-natural"},{"keyword":"cork panels","category":"Cork Walls","pos_start":"14","pos_end":"12","difference":"2","search_vol":480,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"sealed cork flooring","category":"Cork Floors","pos_start":"3","pos_end":"13","difference":"-10","search_vol":50,"url":"https://portuguesetreasures.com/products/spectrum-glue-down-floor"},{"keyword":"is cork flooring easy to install","category":"Cork Floors","pos_start":"4","pos_end":"13","difference":"-9","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/glue-down-cork-flooring-vs-floating-cork-flooring"},{"keyword":"green cork flooring","category":"Cork Floors","pos_start":"5","pos_end":"13","difference":"-8","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-green"},{"keyword":"white cork floor","category":"Cork Floors","pos_start":"7","pos_end":"13","difference":"-6","search_vol":140,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-white"},{"keyword":"cork tiles wall","category":"Cork Walls","pos_start":"11","pos_end":"13","difference":"-2","search_vol":1600,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-bathroom"},{"keyword":"cork insulation for walls","category":"Cork Insulation","pos_start":"11","pos_end":"14","difference":"-3","search_vol":170,"url":"https://portuguesetreasures.com/collections/interior-design-cork-insulation"},{"keyword":"cork flooring tiles","category":"Cork Floors","pos_start":"11","pos_end":"14","difference":"-3","search_vol":2400,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring"},{"keyword":"grey cork wall tiles","category":"Cork Walls","pos_start":"12","pos_end":"14","difference":"-2","search_vol":40,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-grey"},{"keyword":"cork floor tiles","category":"Cork Floors","pos_start":"12","pos_end":"14","difference":"-2","search_vol":70,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-cheap"},{"keyword":"cork tiles uk","category":"Cork Floors","pos_start":"12","pos_end":"14","difference":"-2","search_vol":720,"url":"https://portuguesetreasures.com/products/natural-cork-floor-tiles"},{"keyword":"cork placemats set of 4","category":"Cork Placemats","pos_start":"14","pos_end":"14","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/products/set-of-4-twist-cork-placemats-round"},{"keyword":"blue ceramic coasters","category":"Ceramic Homeware","pos_start":"14","pos_end":"14","difference":"0","search_vol":30,"url":"https://portuguesetreasures.com/products/set-of-2-ceramic-coasters-azulejo-blue"},{"keyword":"3d cork","category":"Cork Walls","pos_start":"10","pos_end":"15","difference":"-5","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-3d"},{"keyword":"where to buy cork flooring tiles","category":"Cork Floors","pos_start":"14","pos_end":"15","difference":"-1","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-cheap"},{"keyword":"cheap cork tiles","category":"Cork Floors","pos_start":"9","pos_end":"16","difference":"-7","search_vol":50,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-cheap"},{"keyword":"cork floor tiles uk","category":"Cork Floors","pos_start":"11","pos_end":"16","difference":"-5","search_vol":260,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring"},{"keyword":"cork mat","category":"Cork Placemats","pos_start":"3","pos_end":"17","difference":"-14","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters-cork-kitchen-mats"},{"keyword":"cork flooring rolls","category":"Cork Rolls","pos_start":"17","pos_end":"17","difference":"0","search_vol":210,"url":"https://portuguesetreasures.com/collections/interior-design-cork-rolls-1"},{"keyword":"cork tiles for walls","category":"Cork Walls","pos_start":"17","pos_end":"17","difference":"0","search_vol":1600,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cork wall panels uk","category":"Cork Walls","pos_start":"10","pos_end":"18","difference":"-8","search_vol":90,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cork flooring office","category":"Cork Floors","pos_start":"12","pos_end":"18","difference":"-6","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"olive wood spatula","category":"Olive Wood","pos_start":"14","pos_end":"18","difference":"-4","search_vol":50,"url":"https://portuguesetreasures.com/products/traditional-olive-wood-30cm-wooden-spatulas"},{"keyword":"wakol d3540 cork adhesive","category":"Cork Sealant","pos_start":"15","pos_end":"18","difference":"-3","search_vol":90,"url":"https://portuguesetreasures.com/products/wakol-d3540-contact-cork-adhesive"},{"keyword":"cork tiles flooring","category":"Cork Tiles","pos_start":"16","pos_end":"18","difference":"-2","search_vol":3600,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"ceramic cone pendant light","category":"Pendant Lights","pos_start":"14","pos_end":"19","difference":"-5","search_vol":10,"url":"https://portuguesetreasures.com/products/ceramic-cone-pendant-light-beja-white-craquele"},{"keyword":"cork memo board","category":"Cork Boards","pos_start":"20","pos_end":"19","difference":"1","search_vol":210,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-large-cork-notice-boards"},{"keyword":"cork insulation","category":"Cork Insulation","pos_start":"11","pos_end":"20","difference":"-9","search_vol":590,"url":"https://portuguesetreasures.com/products/expanded-cork-insulation-boards-60mm"},{"keyword":"cork floor","category":"Cork Floors","pos_start":"17","pos_end":"20","difference":"-3","search_vol":8100,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-cheap"},{"keyword":"cork tiles","category":"Cork Floors","pos_start":"21","pos_end":"20","difference":"1","search_vol":2400,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring"},{"keyword":"cork panel","category":"Cork Walls","pos_start":"11","pos_end":"21","difference":"-10","search_vol":590,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"cork flooring","category":"Cork Floors","pos_start":"21","pos_end":"21","difference":"0","search_vol":5700,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"cork roof insulation","category":"Cork Insulation","pos_start":"17","pos_end":"23","difference":"-6","search_vol":30,"url":"https://portuguesetreasures.com/collections/interior-design-cork-insulation-roofs"},{"keyword":"cheap cork board","category":"Cork Boards","pos_start":"24","pos_end":"24","difference":"0","search_vol":90,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"olive wood boards","category":"Olive Wood","pos_start":"5","pos_end":"25","difference":"-20","search_vol":170,"url":"https://portuguesetreasures.com/blogs/news/olive-wood-boards-explained"},{"keyword":"pinboard for wall","category":"Cork Boards","pos_start":"14","pos_end":"25","difference":"-11","search_vol":1900,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-large-cork-notice-boards"},{"keyword":"is cork environmentally friendly","category":"Cork Accessories","pos_start":"15","pos_end":"25","difference":"-10","search_vol":40,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-sustainable-good-for-environment"},{"keyword":"cork flooring uk","category":"Cork Floors","pos_start":"14","pos_end":"28","difference":"-14","search_vol":1900,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"cork outdoor flooring","category":"Cork Floors","pos_start":"18","pos_end":"29","difference":"-11","search_vol":30,"url":"https://portuguesetreasures.com/products/natural-cork-floor-tiles"},{"keyword":"is cork sustainable","category":"Cork Accessories","pos_start":"25","pos_end":"29","difference":"-4","search_vol":70,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-sustainable-good-for-environment"},{"keyword":"traditional leather boots","category":"Fashion","pos_start":"29","pos_end":"29","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/fashion-footwear-leather-boots-shoes"},{"keyword":"cheap cork flooring","category":"Cork Floors","pos_start":"5","pos_end":"30","difference":"-25","search_vol":0,"url":"https://portuguesetreasures.com/blogs/news/where-to-buy-cork-flooring-uk"},{"keyword":"cork adhesive","category":"Cork Walls","pos_start":"30","pos_end":"30","difference":"0","search_vol":260,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles-self-adhesive-walls"},{"keyword":"ceramic coasters and placemats","category":"Cork Placemats","pos_start":"32","pos_end":"32","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-placemats-coasters"},{"keyword":"pencil border tiles","category":"Pencil Tiles","pos_start":"29","pos_end":"36","difference":"-7","search_vol":110,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-pencil-border-tiles"},{"keyword":"cork floor sealer","category":"Cork Accessories","pos_start":"10","pos_end":"37","difference":"-27","search_vol":50,"url":"https://portuguesetreasures.com/products/lobadur-easyfinish-matt"},{"keyword":"cork pads","category":"Cork Pads","pos_start":"28","pos_end":"38","difference":"-10","search_vol":90,"url":"https://portuguesetreasures.com/products/cork-desk-pad-61411"},{"keyword":"black and white portuguese tiles","category":"Portuguese Tiles","pos_start":"22","pos_end":"40","difference":"-18","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-portuguese-tiles-bathroom"},{"keyword":"how is cork sustainable","category":"Cork Accessories","pos_start":"26","pos_end":"42","difference":"-16","search_vol":10,"url":"https://portuguesetreasures.com/blogs/news/is-cork-flooring-sustainable-good-for-environment"},{"keyword":"cork yoga blocks","category":"Cork Yoga Products","pos_start":"16","pos_end":"45","difference":"-29","search_vol":10,"url":"https://portuguesetreasures.com/products/sustainable-cork-yoga-block-stable-non-slip"},{"keyword":"pencil tiles","category":"Pencil Tiles","pos_start":"32","pos_end":"45","difference":"-13","search_vol":390,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-pencil-border-tiles"},{"keyword":"cork materials, natural cork","category":"Cork Bark","pos_start":"57","pos_end":"61","difference":"-4","search_vol":0,"url":"https://portuguesetreasures.com/products/natural-cork-bark-tiles"},{"keyword":"flat cork sheets","category":"Cork Sheets","pos_start":"73","pos_end":"73","difference":"0","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-sheets"},{"keyword":"cork bark","category":"Cork Bark","pos_start":"-","pos_end":"-","difference":"-","search_vol":880,"url":"https://portuguesetreasures.com/products/natural-cork-bark-tiles"},{"keyword":"cork board roll","category":"Cork Rolls","pos_start":"-","pos_end":"-","difference":"-","search_vol":170,"url":"https://portuguesetreasures.com/products/cork-roll-for-wall-10-1-22m-6mm"},{"keyword":"natural rubber yoga mat","category":"Cork Placemats","pos_start":"-","pos_end":"-","difference":"-","search_vol":720,"url":"https://portuguesetreasures.com/products/sustainable-cork-yoga-mat-2"},{"keyword":"wooden push pins","category":"Push Pins","pos_start":"14","pos_end":"-","difference":"Lost Ranking","search_vol":90,"url":"https://portuguesetreasures.com/products/wood-push-pins-pegs-style-30-pcs"},{"keyword":"adhesive spreader","category":"Cork Sealant","pos_start":"-","pos_end":"-","difference":"-","search_vol":260,"url":"https://portuguesetreasures.com/products/adhesive-spreader"},{"keyword":"push pins","category":"Push Pins","pos_start":"-","pos_end":"-","difference":"-","search_vol":920,"url":""},{"keyword":"self adhesive wall tiles for living room","category":"Cork Walls","pos_start":"-","pos_end":"-","difference":"-","search_vol":50,"url":"https://portuguesetreasures.com/products/cork-decorative-wall-tiles-self-adhesive-terrazzo-negro"},{"keyword":"dark brown cork wall tiles","category":"Cork Boards","pos_start":"2","pos_end":"-","difference":"Lost Ranking","search_vol":10,"url":"https://portuguesetreasures.com/products/cork-notice-board-wall-tiles-dark-cork-900-x-600-x-8-mm"},{"keyword":"cheap cork coasters","category":"Cork Coasters","pos_start":"3","pos_end":"-","difference":"Lost Ranking","search_vol":10,"url":"https://portuguesetreasures.com/products/thick-round-cork-coasters-pack-of-6"},{"keyword":"small cork board","category":"Cork Boards","pos_start":"12","pos_end":"-","difference":"Lost Ranking","search_vol":260,"url":"https://portuguesetreasures.com/products/small-natural-cork-notice-board-memo"},{"keyword":"small pin board","category":"Cork Boards","pos_start":"-","pos_end":"-","difference":"-","search_vol":140,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"ceramic coasters","category":"Ceramic Homeware","pos_start":"-","pos_end":"-","difference":"-","search_vol":60,"url":""},{"keyword":"cheap cork bark","category":"Cork Bark","pos_start":"-","pos_end":"-","difference":"-","search_vol":10,"url":""},{"keyword":"cheap cork roll","category":"Cork Rolls","pos_start":"16","pos_end":"-","difference":"Lost Ranking","search_vol":10,"url":"https://portuguesetreasures.com/collections/interior-design-cork-rolls-cheap"},{"keyword":"ceramic pendant light","category":"Ceramic Homeware","pos_start":"-","pos_end":"-","difference":"-","search_vol":590,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-ceramic"},{"keyword":"cork accessories","category":"Cork Floors","pos_start":"-","pos_end":"-","difference":"-","search_vol":30,"url":"https://portuguesetreasures.com/collections/interior-design-cork-flooring-cork-floor-accessories"},{"keyword":"kitchen splashback tiles","category":"Ceramic Tiles","pos_start":"-","pos_end":"-","difference":"-","search_vol":40,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-kitchen-splashback"},{"keyword":"tiles for fireplaces","category":"Ceramic Tiles","pos_start":"-","pos_end":"-","difference":"-","search_vol":12100,"url":"https://portuguesetreasures.com/collections/interior-design-ceramic-tiles-fireplace"},{"keyword":"cork roll","category":"Cork Rolls","pos_start":"-","pos_end":"-","difference":"-","search_vol":1300,"url":"https://portuguesetreasures.com/collections/interior-design-cork-rolls"},{"keyword":"cork sealant","category":"Cork Accessories","pos_start":"-","pos_end":"-","difference":"-","search_vol":320,"url":"https://portuguesetreasures.com/products/lobadur-easyfinish-matt"},{"keyword":"cork world map","category":"Cork Boards","pos_start":"-","pos_end":"-","difference":"-","search_vol":480,"url":"https://portuguesetreasures.com/products/cork-world-map-notice-pin-board-pad-60x45cm"},{"keyword":"decorative wall tiles","category":"Cork Walls","pos_start":"-","pos_end":"-","difference":"-","search_vol":480,"url":"https://portuguesetreasures.com/collections/interior-design-cork-wall-tiles"},{"keyword":"kitchen notice board","category":"Cork Boards","pos_start":"24","pos_end":"-","difference":"Lost Ranking","search_vol":1900,"url":"https://portuguesetreasures.com/collections/homewares-kitchen-dining-accessories-utensils-cork-notice-boards-kitchen"},{"keyword":"pin boards","category":"Cork Boards","pos_start":"-","pos_end":"-","difference":"-","search_vol":8100,"url":"https://portuguesetreasures.com/collections/homewares-home-decoration-office-cork-notice-boards"},{"keyword":"sheepskin slipper boots","category":"Fashion","pos_start":"-","pos_end":"-","difference":"-","search_vol":50,"url":"https://portuguesetreasures.com/collections/fashion-footwear-sheepskin-slippers-insoles"},{"keyword":"trivets for hot pots","category":"Cork Trivets & Hot Pot Stands","pos_start":"-","pos_end":"-","difference":"-","search_vol":170,"url":"https://portuguesetreasures.com/blogs/news/best-trivets-for-hot-pots-pans"},{"keyword":"world map pin board","category":"Cork Boards","pos_start":"-","pos_end":"-","difference":"-","search_vol":320,"url":"https://portuguesetreasures.com/products/cork-world-map-notice-pin-board-pad-60x45cm"},{"keyword":"eco friendly homeware","category":"Other","pos_start":"New keyword","pos_end":"ND","difference":"New keyword","search_vol":480,"url":""},{"keyword":"eco friendly tiles","category":"Other","pos_start":"New keyword","pos_end":"ND","difference":"New keyword","search_vol":90,"url":""},{"keyword":"eco friendly plates and bowls","category":"Other","pos_start":"New keyword","pos_end":"ND","difference":"New keyword","search_vol":10,"url":""},{"keyword":"eco friendly notice boards","category":"Cork Boards","pos_start":"New keyword","pos_end":"ND","difference":"New keyword","search_vol":10,"url":""}]};
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+const HM = ['Cork Placemats','Cork Coasters','Cork Trivets & Hot Pot Stands','Cork Boards','Olive Oil Dispensers & Drizzlers'];
+const CAT_COLORS = {
+  'Arabic Tiles':['#e6f1fb','#0c447c'],'Bowls & Trays':['#faeeda','#633806'],
+  'Ceramic Homeware':['#eeedfe','#3c3489'],'Ceramic Tiles':['#eeedfe','#3c3489'],
+  'Coffee Makers':['#f1efe8','#444441'],'Cork Accessories':['#f1efe8','#444441'],
+  'Cork Bark':['#eaf3de','#3b6d11'],'Cork Bath Mats':['#e6f1fb','#0c447c'],
+  'Cork Boards':['#faece7','#993c1d'],'Cork Coasters':['#faece7','#993c1d'],
+  'Cork Floors':['#e1f5ee','#085041'],'Cork Gifts':['#faeeda','#633806'],
+  'Cork Insulation':['#eaf3de','#3b6d11'],'Cork Pads':['#f1efe8','#444441'],
+  'Cork Panels':['#faeeda','#633806'],'Cork Placemats':['#faeeda','#633806'],
+  'Cork Pot Herbs':['#eaf3de','#3b6d11'],'Cork Rolls':['#f1efe8','#444441'],
+  'Cork Sealant':['#fbeaf0','#723461'],'Cork Sheets':['#e1f5ee','#085041'],
+  'Cork Tiles':['#eeedfe','#3c3489'],'Cork Trivets & Hot Pot Stands':['#eeedfe','#3c3489'],
+  'Cork Walls':['#e6f1fb','#0c447c'],'Cork Yoga Products':['#e1f5ee','#085041'],
+  'Fashion':['#fbeaf0','#723461'],'Mugs, Cups, Jugs & Pitchers':['#faeeda','#633806'],
+  'Olive Oil Dispensers & Drizzlers':['#faece7','#993c1d'],'Olive Wood':['#eaf3de','#3b6d11'],
+  'Pencil Tiles':['#faeeda','#633806'],'Pendant Lights':['#eeedfe','#3c3489'],
+  'Portuguese Tiles':['#e1f5ee','#085041'],'Push Pins':['#f1efe8','#444441'],
+  'Stoneware':['#f1efe8','#444441'],'Terracotta':['#faece7','#993c1d'],
+  'Vases & Plants':['#eaf3de','#3b6d11'],'Other':['#f1efe8','#888780'],
+};
+
+// Seed April 2026 if not already stored
+function init(){
+  const all = loadAll();
+  if(!all[SEED.month_key]){
+    all[SEED.month_key] = {month_label: SEED.month_label, records: SEED.records};
+    saveAll(all);
+  }
+  refreshMonthSelect();
+  // auto-select latest
+  const keys = Object.keys(loadAll()).sort();
+  if(keys.length){ document.getElementById('month-select').value = keys[keys.length-1]; loadMonth(); }
+}
+
+function refreshMonthSelect(){
+  const sel = document.getElementById('month-select');
+  const cur = sel.value;
+  const all = loadAll();
+  const keys = Object.keys(all).sort();
+  sel.innerHTML = keys.length
+    ? keys.map(k=>`<option value="${k}">${all[k].month_label}</option>`).join('')
+    : '<option value="">— no data —</option>';
+  if(cur && all[cur]) sel.value = cur;
+  else if(keys.length) sel.value = keys[keys.length-1];
+}
+
+let currentRecords = [];
+
+function loadMonth(){
+  const key = document.getElementById('month-select').value;
+  if(!key){ currentRecords=[]; renderSummary(); filterKw(); urlData=[]; filterUrls(); return; }
+  const all = loadAll();
+  currentRecords = (all[key]||{}).records || [];
+  // rebuild category dropdown for keywords tab
+  const cats = [...new Set(currentRecords.map(r=>r.category))].sort();
+  const catSel = document.getElementById('kw-cat');
+  catSel.innerHTML = '<option value="">All categories</option>' + cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  renderSummary();
+  filterKw();
+  urlData = buildUrlData(currentRecords); filterUrls();
+}
+
+// ── AGGREGATION ───────────────────────────────────────────────────────────────
+function parseDiffNum(d){
+  const s = String(d).trim();
+  if(s==='New keyword') return null;
+  if(s==='Lost Ranking') return null;
+  if(s==='-') return null;
+  const n = parseInt(s);
+  return isNaN(n) ? null : n;
+}
+
+function aggregate(records){
+  const bycat = {};
+  records.forEach(r=>{
+    if(!bycat[r.category]) bycat[r.category]={category:r.category,keywords:0,total_search_vol:0,net_positions:0,improved:0,declined:0,unchanged:0,new_keywords:0,lost_keywords:0,pos_start_sum:0,pos_start_n:0,pos_end_sum:0,pos_end_n:0};
+    const g = bycat[r.category];
+    g.keywords++;
+    g.total_search_vol += r.search_vol||0;
+    const diff = parseDiffNum(r.difference);
+    const isNew = String(r.difference).trim()==='New keyword';
+    const isLost = String(r.difference).trim()==='Lost Ranking';
+    if(isNew) g.new_keywords++;
+    else if(isLost) g.lost_keywords++;
+    else if(diff !== null){
+      g.net_positions += diff;
+      if(diff>0) g.improved++;
+      else if(diff<0) g.declined++;
+      else g.unchanged++;
+    }
+    const ps = parseInt(r.pos_start);
+    const pe = parseInt(r.pos_end);
+    if(!isNaN(ps)&&ps>0){ g.pos_start_sum+=ps; g.pos_start_n++; }
+    if(!isNaN(pe)&&pe>0){ g.pos_end_sum+=pe; g.pos_end_n++; }
+  });
+  return Object.values(bycat).map(g=>({
+    ...g,
+    avg_pos_start: g.pos_start_n ? +(g.pos_start_sum/g.pos_start_n).toFixed(1) : 0,
+    avg_pos_end: g.pos_end_n ? +(g.pos_end_sum/g.pos_end_n).toFixed(1) : 0,
+  }));
+}
+
+// ── SUMMARY RENDER ────────────────────────────────────────────────────────────
+function fmt(n){ return n>=1000?(n/1000).toFixed(1)+'k':String(n); }
+const MAX_BAR = 55;
+
+function renderSummary(){
+  const col = document.getElementById('sort-sum').value;
+  const dir = document.getElementById('dir-sum').value;
+  if(!currentRecords.length){
+    document.getElementById('sum-body').innerHTML=`<tr><td colspan="12" class="no-data">No data loaded — upload a CSV or select a month above.</td></tr>`;
+    return;
+  }
+  const data = aggregate(currentRecords);
+  const maxImproved = Math.max(...data.map(r=>r.improved),1);
+  const sorted = [...data].sort((a,b)=>dir==='d'?b[col]-a[col]:a[col]-b[col]);
+  document.getElementById('sum-body').innerHTML = sorted.map(r=>{
+    const hm = HM.includes(r.category)?'<span class="hm-tag">★</span>':'';
+    const cls = r.net_positions>0?'up':r.net_positions<0?'dn':'neu';
+    const netStr = r.net_positions>0?`▲ +${r.net_positions}`:r.net_positions<0?`▼ ${r.net_positions}`:'—';
+    const bG = Math.round((r.improved/maxImproved)*MAX_BAR);
+    const bR = Math.round((r.declined/maxImproved)*MAX_BAR);
+    const posCls = r.avg_pos_end&&r.avg_pos_start ? (r.avg_pos_end<r.avg_pos_start?'up':r.avg_pos_end>r.avg_pos_start?'dn':'neu') : 'neu';
+    return `<tr>
+      <td>${r.category}${hm}</td>
+      <td>${r.keywords}</td>
+      <td>${fmt(r.total_search_vol)}</td>
+      <td><span class="${cls}">${netStr}</span></td>
+      <td class="up">${r.improved}</td>
+      <td class="dn">${r.declined}</td>
+      <td class="neu">${r.unchanged}</td>
+      <td>${r.new_keywords?`<span class="diff-new">+${r.new_keywords}</span>`:'—'}</td>
+      <td>${r.lost_keywords?`<span class="diff-lost">${r.lost_keywords}</span>`:'—'}</td>
+      <td class="neu">${r.avg_pos_start||'—'}</td>
+      <td class="${posCls}">${r.avg_pos_end||'—'}</td>
+      <td><div class="bar-wrap">
+        <span style="font-size:10px;color:#0f6e56;min-width:14px;text-align:right">${r.improved||''}</span>
+        <div class="bar bar-g" style="width:${bG}px"></div>
+        <div class="bar bar-r" style="width:${bR}px"></div>
+        <span style="font-size:10px;color:#a32d2d;min-width:14px">${r.declined||''}</span>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── KEYWORD RENDER ────────────────────────────────────────────────────────────
+let kwFiltered = []; let kwPageNum = 0; const KW_PER = 60;
+
+function filterKw(){
+  const q = document.getElementById('kw-search').value.toLowerCase();
+  const c = document.getElementById('kw-cat').value;
+  const s = document.getElementById('kw-sort').value;
+  kwFiltered = currentRecords.filter(r=>
+    (!c||r.category===c) && (!q||r.keyword.toLowerCase().includes(q)||r.category.toLowerCase().includes(q))
+  );
+  if(s==='vol_d') kwFiltered.sort((a,b)=>b.search_vol-a.search_vol);
+  else if(s==='diff_d') kwFiltered.sort((a,b)=>(parseDiffNum(b.difference)||0)-(parseDiffNum(a.difference)||0));
+  else if(s==='diff_a') kwFiltered.sort((a,b)=>(parseDiffNum(a.difference)||0)-(parseDiffNum(b.difference)||0));
+  else if(s==='pos_end_a') kwFiltered.sort((a,b)=>{
+    const pa=parseInt(a.pos_end)||999, pb=parseInt(b.pos_end)||999; return pa-pb;
+  });
+  kwPageNum=0; renderKw();
+}
+
+function kwPage(d){ kwPageNum=Math.max(0,Math.min(kwPageNum+d,Math.ceil(kwFiltered.length/KW_PER)-1)); renderKw(); }
+
+function renderKw(){
+  const total=kwFiltered.length, pages=Math.ceil(total/KW_PER)||1;
+  const slice=kwFiltered.slice(kwPageNum*KW_PER,(kwPageNum+1)*KW_PER);
+  document.getElementById('kw-count').textContent=`${total.toLocaleString()} keywords`;
+  document.getElementById('kw-page').textContent=`Page ${kwPageNum+1} of ${pages}`;
+  document.getElementById('kw-prev').disabled=kwPageNum===0;
+  document.getElementById('kw-next').disabled=kwPageNum>=pages-1;
+  if(!slice.length){ document.getElementById('kw-body').innerHTML=`<tr><td colspan="7" class="no-data">No keywords match.</td></tr>`; return; }
+  document.getElementById('kw-body').innerHTML=slice.map(r=>{
+    const [bg,tc]=CAT_COLORS[r.category]||['#f1efe8','#444441'];
+    const diff=String(r.difference).trim();
+    let diffHtml;
+    if(diff==='New keyword') diffHtml='<span class="diff-new">New</span>';
+    else if(diff==='Lost Ranking') diffHtml='<span class="diff-lost">Lost</span>';
+    else if(diff==='-'||diff==='0'||diff===0) diffHtml='<span class="neu">—</span>';
+    else{ const n=parseInt(diff); const cls=n>0?'up':'dn'; const arr=n>0?'▲ ':'▼ '; diffHtml=`<span class="${cls}">${arr}${n>0?'+':''}${n}</span>`; }
+    const urlSlug = r.url ? (() => { try { const p=new URL(r.url).pathname; return `<a href="${r.url}" target="_blank" rel="noopener" style="color:var(--color-text-secondary);font-size:11px;text-decoration:none;word-break:break-all;" title="${r.url}">${p}</a>`; } catch(e){ return '<span class="neu">—</span>'; } })() : '<span class="neu">—</span>';
+    return `<tr>
+      <td>${r.keyword}</td>
+      <td><span class="badge" style="background:${bg};color:${tc}">${r.category}</span></td>
+      <td style="font-size:11px">${urlSlug}</td>
+      <td>${r.search_vol?fmt(r.search_vol):'<span class="neu">—</span>'}</td>
+      <td>${r.pos_start!=='-'?r.pos_start:'<span class="neu">—</span>'}</td>
+      <td>${r.pos_end!=='-'?r.pos_end:'<span class="neu">—</span>'}</td>
+      <td>${diffHtml}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── FILE HANDLING ─────────────────────────────────────────────────────────────
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if(f) handleFile(f);
+}
+
+function handleFile(file){
+  if(!file||!file.name.endsWith('.csv')){ showToast('Please upload a .csv file','err'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const parsed = parseCSV(e.target.result);
+    if(!parsed) return;
+    const all = loadAll();
+    const isNew = !all[parsed.month_key];
+    all[parsed.month_key] = {month_label: parsed.month_label, records: parsed.records};
+    if(!saveAll(all)) return;
+    refreshMonthSelect();
+    document.getElementById('month-select').value = parsed.month_key;
+    loadMonth();
+    showToast(isNew ? `${parsed.month_label} uploaded — ${parsed.records.length} keywords` : `${parsed.month_label} updated — ${parsed.records.length} keywords`, 'ok');
+  };
+  reader.readAsText(file);
+}
+
+function deleteCurrentMonth(){
+  const key = document.getElementById('month-select').value;
+  if(!key) return;
+  if(key===SEED.month_key){ showToast('Cannot delete the seed month (April 2026)','err'); return; }
+  const all = loadAll();
+  const label = all[key]?.month_label||key;
+  if(!confirm(`Delete ${label}?`)) return;
+  delete all[key];
+  saveAll(all);
+  refreshMonthSelect();
+  const keys = Object.keys(loadAll()).sort();
+  document.getElementById('month-select').value = keys[keys.length-1]||'';
+  loadMonth();
+  showToast(`${label} deleted`,'ok');
+}
+
+function showTab(name, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  btn.classList.add('active');
+}
+
+let toastTimer;
+function showToast(msg, type){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+
+// ── ALL URLs TAB ──────────────────────────────────────────────────────────────
+let urlData = [];   // [{url, path, keywords:[], vol, avgStart, avgEnd, netChange}]
+let urlFiltered = [];
+
+function buildUrlData(records) {
+  const map = {};
+  records.forEach(r => {
+    const url = r.url || '';
+    if (!url) return;   // skip records with no URL
+    if (!map[url]) {
+      let path = url;
+      try { path = new URL(url).pathname; } catch(e){}
+      map[url] = { url, path, keywords: [], vol: 0, psSum: 0, psN: 0, peSum: 0, peN: 0, net: 0 };
+    }
+    const g = map[url];
+    g.keywords.push(r);
+    g.vol += (r.search_vol || 0);
+    const ps = parseInt(r.pos_start), pe = parseInt(r.pos_end), d = parseInt(r.difference);
+    if (!isNaN(ps) && ps > 0) { g.psSum += ps; g.psN++; }
+    if (!isNaN(pe) && pe > 0) { g.peSum += pe; g.peN++; }
+    if (!isNaN(d)) g.net += d;
+  });
+  return Object.values(map).map(g => ({
+    ...g,
+    avgStart: g.psN ? +(g.psSum / g.psN).toFixed(1) : null,
+    avgEnd:   g.peN ? +(g.peSum / g.peN).toFixed(1) : null,
+  }));
+}
+
+function filterUrls() {
+  const q  = (document.getElementById('url-search').value || '').toLowerCase();
+  const s  = document.getElementById('url-sort').value;
+  urlFiltered = urlData.filter(u =>
+    !q || u.path.toLowerCase().includes(q) ||
+    u.keywords.some(k => k.keyword.toLowerCase().includes(q) || k.category.toLowerCase().includes(q))
+  );
+  if (s === 'vol_d')   urlFiltered.sort((a,b) => b.vol - a.vol);
+  if (s === 'kw_d')    urlFiltered.sort((a,b) => b.keywords.length - a.keywords.length);
+  if (s === 'diff_d')  urlFiltered.sort((a,b) => b.net - a.net);
+  if (s === 'diff_a')  urlFiltered.sort((a,b) => a.net - b.net);
+  if (s === 'pos_end_a') urlFiltered.sort((a,b) => {
+    const ae = a.avgEnd ?? 999, be = b.avgEnd ?? 999;
+    return ae - be;
+  });
+  document.getElementById('url-count').textContent = `${urlFiltered.length.toLocaleString()} URLs`;
+  renderUrls();
+}
+
+function renderUrls() {
+  const tbody = document.getElementById('url-body');
+  if (!urlFiltered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="no-data">No URLs match.</td></tr>`;
+    return;
+  }
+
+  // preserve open state
+  const open = new Set(
+    [...document.querySelectorAll('.url-row.open')].map(r => r.dataset.url)
+  );
+
+  tbody.innerHTML = urlFiltered.map((u, i) => {
+    const isOpen = open.has(u.url);
+    const net = u.net;
+    const netHtml = net > 0
+      ? `<span class="up">▲ +${net}</span>`
+      : net < 0 ? `<span class="dn">▼ ${net}</span>`
+      : `<span class="neu">—</span>`;
+    const avgSHtml = u.avgStart != null ? u.avgStart : `<span class="neu">—</span>`;
+    const avgEHtml = u.avgEnd   != null
+      ? (u.avgStart != null
+          ? u.avgEnd < u.avgStart ? `<span class="up">${u.avgEnd}</span>`
+          : u.avgEnd > u.avgStart ? `<span class="dn">${u.avgEnd}</span>`
+          : u.avgEnd
+          : u.avgEnd)
+      : `<span class="neu">—</span>`;
+
+    const kwCount = u.keywords.length;
+    const toggleIcon = `<span class="url-toggle" id="tog-${i}">${isOpen ? '▾' : '▸'}</span>`;
+
+    let rows = `<tr class="url-row${isOpen?' open':''}" data-url="${u.url}" data-i="${i}" onclick="toggleUrl(${i},this)">
+      <td>${toggleIcon}<a class="url-path" href="${u.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${u.path}</a></td>
+      <td>${kwCount}</td>
+      <td>${u.vol ? fmt(u.vol) : '<span class="neu">—</span>'}</td>
+      <td>${avgSHtml}</td>
+      <td>${avgEHtml}</td>
+      <td>${netHtml}</td>
+    </tr>`;
+
+    if (isOpen) {
+      // sort keywords by pos_end asc
+      const sorted = [...u.keywords].sort((a,b) => {
+        const ae = parseInt(a.pos_end) || 999, be = parseInt(b.pos_end) || 999;
+        return ae - be;
+      });
+      rows += sorted.map(r => {
+        const [bg,tc] = CAT_COLORS[r.category] || ['#f1efe8','#444441'];
+        const diff = String(r.difference).trim();
+        let diffHtml;
+        if (diff==='New keyword') diffHtml='<span class="diff-new">New</span>';
+        else if (diff==='Lost Ranking') diffHtml='<span class="diff-lost">Lost</span>';
+        else if (diff==='-'||diff==='0'||diff===0) diffHtml='<span class="neu">—</span>';
+        else { const n=parseInt(diff); diffHtml=`<span class="${n>0?'up':'dn'}">${n>0?'▲ +':'▼ '}${n}</span>`; }
+        return `<tr class="kw-sub-row">
+          <td style="text-align:left">${r.keyword} <span class="badge" style="background:${bg};color:${tc};margin-left:4px">${r.category}</span></td>
+          <td>${r.search_vol ? fmt(r.search_vol) : '<span class="neu">—</span>'}</td>
+          <td></td>
+          <td>${r.pos_start !== '-' ? r.pos_start : '<span class="neu">—</span>'}</td>
+          <td>${r.pos_end   !== '-' ? r.pos_end   : '<span class="neu">—</span>'}</td>
+          <td>${diffHtml}</td>
+        </tr>`;
+      }).join('');
+    }
+    return rows;
+  }).join('');
+}
+
+function toggleUrl(i, row) {
+  const isOpen = row.classList.toggle('open');
+  document.getElementById('tog-' + i).textContent = isOpen ? '▾' : '▸';
+  // re-render to inject/remove sub-rows without losing other open states
+  renderUrls();
+}
+
+// ── EXPORT / IMPORT ──────────────────────────────────────────────────────────
+function exportData(){
+  const all = loadAll();
+  const keys = Object.keys(all);
+  if(!keys.length){ showToast('No data to export','err'); return; }
+  const payload = JSON.stringify(all, null, 2);
+  const date = new Date().toISOString().slice(0,10);
+  const filename = `pt_rankings_${date}.json`;
+  // FileReader approach works on file:// origins without size/encoding issues
+  const blob = new Blob([payload], {type:'application/json'});
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const a = document.createElement('a');
+    a.href = e.target.result;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(`Exported ${keys.length} month${keys.length!==1?'s':''}`, 'ok');
+  };
+  reader.readAsDataURL(blob);
+}
+
+function importData(file){
+  if(!file||!file.name.endsWith('.json')){ showToast('Please select a .json file','err'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    let incoming;
+    try{ incoming = JSON.parse(e.target.result); }
+    catch(err){ showToast('Invalid JSON file','err'); return; }
+    // Validate basic shape
+    if(typeof incoming !== 'object' || Array.isArray(incoming)){
+      showToast('Unrecognised file format','err'); return;
+    }
+    const incomingKeys = Object.keys(incoming);
+    if(!incomingKeys.length){ showToast('File contains no months','err'); return; }
+    const current = loadAll();
+    let added=0, updated=0;
+    incomingKeys.forEach(k=>{
+      if(!incoming[k].month_label||!Array.isArray(incoming[k].records)) return;
+      if(current[k]) updated++; else added++;
+      current[k] = incoming[k];
+    });
+    if(!saveAll(current)) return;
+    refreshMonthSelect();
+    const keys = Object.keys(loadAll()).sort();
+    document.getElementById('month-select').value = keys[keys.length-1]||'';
+    loadMonth();
+    const parts = [];
+    if(added) parts.push(`${added} new`);
+    if(updated) parts.push(`${updated} updated`);
+    showToast(`Imported: ${parts.join(', ')} month${(added+updated)!==1?'s':''}`, 'ok');
+  };
+  reader.readAsText(file);
+  // Reset so the same file can be re-imported if needed
+  document.getElementById('import-input').value='';
+}
+
+init();
+</script>
+</body>
+</html>

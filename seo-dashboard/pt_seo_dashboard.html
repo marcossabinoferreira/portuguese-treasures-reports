@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portuguese Treasures — GSC Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #f5f0e8;
+    --surface:    #faf7f2;
+    --surface2:   #ede8df;
+    --border:     #d8d0c4;
+    --border2:    #c8bfb0;
+    --text:       #2a2520;
+    --text2:      #6b6258;
+    --text3:      #9e9488;
+    --accent:     #8b6a2e;
+    --red:        #b84a3a;
+    --red-bg:     #fdf0ee;
+    --green:      #3d7a48;
+    --green-bg:   #eef6f0;
+    --blue:       #2a5f8f;
+    --blue-bg:    #eef3fa;
+    --high-bg:    #fdf5e6;
+    --high-text:  #8b6a2e;
+    --high-border:#d4aa60;
+    --new-bg:     #e8f4ef;
+    --new-text:   #2d6e50;
+    --new-border: #7ec4a0;
+    --font-head:  'Syne', sans-serif;
+    --font-mono:  'DM Mono', monospace;
+    --font-body:  'Lora', serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.6; min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 18px 40px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .logo-block { display: flex; flex-direction: column; gap: 1px; }
+  .logo-title { font-family: var(--font-head); font-weight: 800; font-size: 17px; letter-spacing: 0.03em; }
+  .logo-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 0.14em; text-transform: uppercase; }
+  .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-head); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.07em; text-transform: uppercase;
+    border-radius: 6px; padding: 7px 14px; cursor: pointer;
+    border: 1px solid transparent; transition: opacity 0.15s, background 0.15s;
+    white-space: nowrap; text-decoration: none;
+  }
+  .btn-primary   { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary { background: var(--surface2); color: var(--text2); border-color: var(--border2); }
+  .btn-secondary:hover { background: var(--border); color: var(--text); }
+  label.btn { cursor: pointer; }
+  input[type=file] { display: none; }
+
+  /* LAYOUT */
+  .main { max-width: 1600px; margin: 0 auto; padding: 24px 40px 60px; }
+
+  /* TOOLBAR */
+  .toolbar {
+    background: var(--surface); border: 1.5px dashed var(--border2);
+    border-radius: 10px; padding: 18px 24px; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .toolbar-hint { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+  .month-wrap { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .month-label { font-family: var(--font-mono); font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; }
+  select#monthPicker {
+    background: var(--surface); border: 1px solid var(--border2); color: var(--text);
+    font-family: var(--font-mono); font-size: 12px; padding: 6px 12px;
+    border-radius: 6px; cursor: pointer; outline: none; min-width: 160px;
+  }
+
+  /* STATUS */
+  #statusBar { font-family: var(--font-mono); font-size: 11px; color: var(--text3); margin-bottom: 16px; min-height: 16px; }
+  #statusBar .ok  { color: var(--green); }
+  #statusBar .err { color: var(--red); }
+
+  /* TAB NAV */
+  .tab-nav { display: flex; gap: 2px; margin-bottom: 20px; border-bottom: 2px solid var(--border); }
+  .tab-btn {
+    font-family: var(--font-head); font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 10px 20px; cursor: pointer; background: none;
+    border: none; color: var(--text3); border-bottom: 2px solid transparent;
+    margin-bottom: -2px; transition: color 0.15s;
+  }
+  .tab-btn:hover { color: var(--accent); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* SECTION */
+  .section-label {
+    font-family: var(--font-head); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.16em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px;
+  }
+
+  /* SUMMARY */
+  .summary-bullets {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px;
+  }
+  .bullet { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--text2); }
+  .bullet strong { color: var(--text); font-weight: 500; }
+  .bullet .up { color: var(--green); font-weight: 500; }
+  .bullet .dn { color: var(--red);   font-weight: 500; }
+
+  /* TABLE */
+  .table-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .period-label { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead tr { border-bottom: 1.5px solid var(--border2); }
+  th {
+    font-family: var(--font-head); font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text3); padding: 10px 13px;
+    text-align: right; background: var(--surface2); white-space: nowrap; user-select: none;
+  }
+  th:first-child { text-align: left; }
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: var(--accent); }
+  th.sort-asc  { color: var(--accent); }
+  th.sort-desc { color: var(--accent); }
+  th.sort-asc::after  { content: ' ↑'; }
+  th.sort-desc::after { content: ' ↓'; }
+  th.col-sep { border-left: 1px solid var(--border2); }
+  td {
+    padding: 9px 13px; text-align: right; border-bottom: 1px solid var(--border);
+    vertical-align: middle; background: var(--surface);
+    font-family: var(--font-mono); font-size: 12px; color: var(--text2); white-space: nowrap;
+  }
+  td:first-child { text-align: left; font-family: var(--font-body); font-size: 13px; color: var(--text); min-width: 180px; }
+  td.col-sep { border-left: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #f0ebe0; }
+
+  .cat-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badge-high { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; background: var(--high-bg); color: var(--high-text); border: 1px solid var(--high-border); border-radius: 3px; padding: 1px 5px; white-space: nowrap; }
+  .badge-new  { font-family: var(--font-mono); font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; background: var(--new-bg);  color: var(--new-text);  border: 1px solid var(--new-border);  border-radius: 3px; padding: 1px 5px; white-space: nowrap; }
+
+  .val-main { color: var(--text); font-weight: 500; }
+  .val-prev { color: var(--text3); }
+
+  /* YoY pill */
+  .pill {
+    display: inline-block; padding: 1px 7px; border-radius: 20px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  }
+  .pill-up  { background: var(--green-bg); color: var(--green); }
+  .pill-dn  { background: var(--red-bg);   color: var(--red); }
+  .pill-neu { background: var(--surface2); color: var(--text3); }
+  .pill-new { background: var(--blue-bg);  color: var(--blue); }
+
+  .pos-up  { color: var(--green); font-size: 11px; }
+  .pos-dn  { color: var(--red);   font-size: 11px; }
+  .pos-neu { color: var(--text3); font-size: 11px; }
+
+  /* totals row */
+  .totals-row td { background: var(--surface2) !important; border-top: 1.5px solid var(--border2); font-weight: 600; color: var(--text); }
+  .totals-row td:first-child { font-family: var(--font-head); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text2); }
+
+  /* COUNTRY TABLES */
+  .country-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 900px) { .country-grid { grid-template-columns: 1fr; } }
+
+  .country-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+  .country-panel-title { font-family: var(--font-head); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; padding: 14px 18px 12px; border-bottom: 1px solid var(--border2); background: var(--surface2); }
+
+  .ctable { width: 100%; border-collapse: collapse; }
+  .ctable thead tr { border-bottom: 1px solid var(--border2); }
+  .ctable th {
+    font-family: var(--font-head); font-size: 9px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text3); padding: 8px 14px;
+    text-align: right; background: var(--surface2); white-space: nowrap;
+  }
+  .ctable th:first-child { text-align: left; width: 38%; }
+  .ctable td { padding: 8px 14px; text-align: right; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 12px; color: var(--text2); }
+  .ctable td:first-child { text-align: left; font-family: var(--font-body); font-size: 13px; color: var(--text); }
+  .ctable tr:last-child td { border-bottom: none; }
+  .ctable tbody tr:hover td { background: #f0ebe0; }
+  .country-rank { font-family: var(--font-mono); font-size: 10px; color: var(--text3); margin-right: 6px; }
+  .country-code { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-right: 4px; }
+
+  .ctable-totals td { background: var(--surface2) !important; border-top: 1.5px solid var(--border2); font-weight: 600; color: var(--text); font-family: var(--font-mono) !important; }
+  .ctable-totals td:first-child { font-family: var(--font-head) !important; font-size: 10.5px !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text2); }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; font-family: var(--font-mono); font-size: 10px; color: var(--text3); }
+
+  /* EMPTY */
+  #emptyState { text-align: center; padding: 80px 0; color: var(--text3); font-family: var(--font-mono); font-size: 13px; display: none; }
+
+  /* Tab panels */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* INSTRUCTIONS */
+  .instr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px; }
+  @media (max-width: 860px) { .instr-grid { grid-template-columns: 1fr; } }
+
+  .instr-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .instr-card-head {
+    padding: 16px 22px 14px; border-bottom: 1px solid var(--border2);
+    background: var(--surface2); display: flex; align-items: center; gap: 12px;
+  }
+  .instr-card-icon { font-size: 20px; }
+  .instr-card-title { font-family: var(--font-head); font-size: 14px; font-weight: 700; }
+  .instr-card-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 1px; }
+  .instr-card-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+
+  .instr-steps { display: flex; flex-direction: column; gap: 10px; }
+  .instr-step { display: flex; gap: 12px; align-items: flex-start; }
+  .instr-step-num {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-family: var(--font-head); font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  }
+  .instr-step-text { font-size: 13.5px; color: var(--text2); line-height: 1.5; }
+  .instr-step-text strong { color: var(--text); font-weight: 500; }
+
+  .instr-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+  .instr-note {
+    background: var(--high-bg); border: 1px solid var(--high-border);
+    border-radius: 8px; padding: 12px 16px;
+    font-size: 13px; color: var(--text2); line-height: 1.5;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .instr-note strong { color: var(--text); font-weight: 500; }
+
+  .instr-cols-table {
+    width: 100%; border-collapse: collapse; font-size: 12px;
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .instr-cols-table th {
+    font-family: var(--font-head); font-size: 9px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3);
+    padding: 7px 12px; background: var(--surface2); text-align: left;
+    border-bottom: 1px solid var(--border2);
+  }
+  .instr-cols-table td {
+    padding: 7px 12px; border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text2);
+    background: var(--surface); text-align: left;
+  }
+  .instr-cols-table tr:last-child td { border-bottom: none; }
+  .instr-cols-table .col-num { color: var(--text3); font-size: 10px; }
+  .instr-cols-table .col-name { color: var(--text); font-weight: 500; }
+
+  .instr-export-section { display: flex; flex-direction: column; gap: 10px; }
+  .instr-action-row { display: flex; gap: 10px; align-items: flex-start; }
+  .instr-action-icon { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+  .instr-action-text { font-size: 13.5px; color: var(--text2); line-height: 1.5; }
+  .instr-action-text strong { color: var(--text); font-weight: 500; }
+
+  /* METRIC TOGGLE BUTTONS */
+  .metric-toggle-group { display:flex; gap:4px; background:var(--surface2); border:1px solid var(--border2); border-radius:8px; padding:3px; }
+  .country-metric-btn {
+    font-family:var(--font-head); font-size:10.5px; font-weight:700; letter-spacing:0.07em;
+    text-transform:uppercase; padding:5px 13px; border:none; background:none;
+    color:var(--text3); cursor:pointer; border-radius:6px; transition:all 0.15s; white-space:nowrap;
+  }
+  .country-metric-btn:hover { color:var(--text); background:var(--surface); }
+  .country-metric-btn.active { background:var(--surface); color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="logo-title">🇵🇹 Portuguese Treasures</div>
+    <div class="logo-sub">GSC Performance Dashboard</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-secondary" id="exportBtn">⬇ Export Data</button>
+    <label class="btn btn-secondary" for="importInput">⬆ Import Data</label>
+    <input type="file" id="importInput" accept=".json">
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <label class="btn btn-primary" for="csvCatInput">↑ Upload Category CSV</label>
+    <input type="file" id="csvCatInput" accept=".csv">
+    <label class="btn btn-secondary" for="csvCountryInput">↑ Upload Country CSV</label>
+    <input type="file" id="csvCountryInput" accept=".csv">
+    <span class="toolbar-hint">Upload both CSVs for the same month from Google Search Console</span>
+    <div class="month-wrap">
+      <span class="month-label">View:</span>
+      <select id="monthPicker"><option value="">— upload CSVs to begin —</option></select>
+    </div>
+  </div>
+
+  <div id="statusBar"></div>
+
+  <!-- TAB NAV -->
+  <div class="tab-nav" id="tabNav">
+    <button class="tab-btn active" data-tab="categories">Category Performance</button>
+    <button class="tab-btn" data-tab="countries">Clicks by Country</button>
+    <button class="tab-btn" data-tab="instructions">How to Use</button>
+  </div>
+
+  <!-- TAB: CATEGORIES -->
+  <div class="tab-panel active" id="tab-categories">
+    <div id="summarySection" style="display:none">
+      <div class="section-label">Executive Summary</div>
+      <div class="summary-bullets" id="summaryBullets"></div>
+    </div>
+    <div id="tableSection" style="display:none">
+      <div class="table-top">
+        <div class="section-label" style="margin-bottom:0">All Categories</div>
+        <div class="period-label" id="periodLabel"></div>
+      </div>
+      <div class="table-wrap">
+        <table id="perfTable">
+          <thead>
+            <tr>
+              <th class="sortable" data-col="cat" data-type="str">Category</th>
+              <th class="sortable col-sep" data-col="clicksCur">Clicks<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">CURRENT</span></th>
+              <th class="sortable" data-col="clicksPrev">Clicks<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">PRIOR</span></th>
+              <th class="sortable" data-col="clicksYoy">Clicks YoY</th>
+              <th class="sortable col-sep" data-col="imprCur">Impr.<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">CURRENT</span></th>
+              <th class="sortable" data-col="imprPrev">Impr.<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">PRIOR</span></th>
+              <th class="sortable" data-col="imprYoy">Impr. YoY</th>
+              <th class="sortable col-sep" data-col="ctrCur">CTR<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">CURRENT</span></th>
+              <th class="sortable" data-col="ctrPrev">CTR<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">PRIOR</span></th>
+              <th class="sortable" data-col="ctrYoy">CTR YoY</th>
+              <th class="sortable col-sep" data-col="posCur">Avg. Pos.<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">CURRENT</span></th>
+              <th class="sortable" data-col="posPrev">Avg. Pos.<br><span style="font-weight:400;font-size:8.5px;opacity:0.7">PRIOR</span></th>
+              <th class="sortable" data-col="posYoy">Pos. YoY</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="legend">
+        <div>★ high margin</div>
+        <div><span style="color:var(--new-text)">new</span> — no prior-year data</div>
+        <div>Click column header to sort</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: COUNTRIES -->
+  <div class="tab-panel" id="tab-countries">
+    <div id="countrySection" style="display:none">
+      <div class="table-top" style="margin-bottom:16px;align-items:center;flex-wrap:wrap;gap:12px">
+        <div class="section-label" style="margin-bottom:0">Clicks by Country — Top 10</div>
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-left:auto">
+          <div class="period-label" id="countryPeriodLabel"></div>
+          <div class="metric-toggle-group">
+            <button class="country-metric-btn active" data-metric="clicks">Clicks</button>
+            <button class="country-metric-btn" data-metric="impressions">Impressions</button>
+            <button class="country-metric-btn" data-metric="ctr">CTR</button>
+            <button class="country-metric-btn" data-metric="position">Avg. Position</button>
+          </div>
+        </div>
+      </div>
+      <div class="country-grid">
+        <div class="country-panel">
+          <div class="country-panel-title">Collections</div>
+          <table class="ctable"><thead><tr>
+            <th>Country</th>
+            <th id="colHdrPrev">Prior</th>
+            <th id="colHdrCur">Current</th>
+            <th>YoY Change</th>
+          </tr></thead>
+          <tbody id="colCountryBody"></tbody></table>
+        </div>
+        <div class="country-panel">
+          <div class="country-panel-title">Products</div>
+          <table class="ctable"><thead><tr>
+            <th>Country</th>
+            <th id="prodHdrPrev">Prior</th>
+            <th id="prodHdrCur">Current</th>
+            <th>YoY Change</th>
+          </tr></thead>
+          <tbody id="prodCountryBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <div id="countryEmpty" style="text-align:center;padding:60px 0;color:var(--text3);font-family:var(--font-mono);font-size:13px;display:none">
+      Upload a Country CSV to see this view.
+    </div>
+  </div>
+
+  <!-- TAB: INSTRUCTIONS -->
+  <div class="tab-panel" id="tab-instructions">
+    <div class="instr-grid">
+
+      <!-- CARD 1: Category CSV -->
+      <div class="instr-card">
+        <div class="instr-card-head">
+          <div class="instr-card-icon">📄</div>
+          <div>
+            <div class="instr-card-title">Category CSV</div>
+            <div class="instr-card-sub">Powers → Category Performance tab</div>
+          </div>
+        </div>
+        <div class="instr-card-body">
+
+          <div class="instr-steps">
+            <div class="instr-step"><div class="instr-step-num">1</div><div class="instr-step-text">Go to <strong>Google Search Console</strong> → <strong>Search results</strong></div></div>
+            <div class="instr-step"><div class="instr-step-num">2</div><div class="instr-step-text">Click <strong>Date</strong> → choose <strong>Compare</strong> → select <em>current month</em> vs <em>same month last year</em></div></div>
+            <div class="instr-step"><div class="instr-step-num">3</div><div class="instr-step-text">Click the <strong>Pages</strong> tab to switch the breakdown to landing pages</div></div>
+            <div class="instr-step"><div class="instr-step-num">4</div><div class="instr-step-text">Click <strong>Export → Download CSV</strong> — this is your Category CSV</div></div>
+            <div class="instr-step"><div class="instr-step-num">5</div><div class="instr-step-text">Upload it here using <strong>"↑ Upload Category CSV"</strong></div></div>
+          </div>
+
+          <div class="instr-divider"></div>
+
+          <div style="font-family:var(--font-head);font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Expected columns</div>
+          <table class="instr-cols-table">
+            <thead><tr><th>#</th><th>Column</th><th>Example value</th></tr></thead>
+            <tbody>
+              <tr><td class="col-num">A</td><td class="col-name">Page</td><td>https://portuguesetreasures.com/collections/…</td></tr>
+              <tr><td class="col-num">B</td><td class="col-name">Clicks (current)</td><td>230</td></tr>
+              <tr><td class="col-num">C</td><td class="col-name">Clicks (prior)</td><td>81</td></tr>
+              <tr><td class="col-num">D</td><td class="col-name">Clicks difference</td><td>+149</td></tr>
+              <tr><td class="col-num">E</td><td class="col-name">Impressions (current)</td><td>22,648</td></tr>
+              <tr><td class="col-num">F</td><td class="col-name">Impressions (prior)</td><td>7,394</td></tr>
+              <tr><td class="col-num">G</td><td class="col-name">Impressions difference</td><td>+15,254</td></tr>
+              <tr><td class="col-num">H</td><td class="col-name">CTR (current)</td><td>1.0%</td></tr>
+              <tr><td class="col-num">I</td><td class="col-name">CTR (prior)</td><td>1.1%</td></tr>
+              <tr><td class="col-num">J</td><td class="col-name">CTR difference</td><td>-0.1%</td></tr>
+              <tr><td class="col-num">K</td><td class="col-name">Avg. Position (current)</td><td>7.8</td></tr>
+              <tr><td class="col-num">L</td><td class="col-name">Avg. Position (prior)</td><td>12.3</td></tr>
+              <tr><td class="col-num">M</td><td class="col-name">Avg. Position difference</td><td>▼4.5</td></tr>
+            </tbody>
+          </table>
+
+          <div class="instr-note">
+            <span>💡</span>
+            <span>The dashboard reads the date range directly from the column headers, so the month label (e.g. "May 2026") is set automatically — no manual input needed.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 2: Country CSV -->
+      <div class="instr-card">
+        <div class="instr-card-head">
+          <div class="instr-card-icon">🌍</div>
+          <div>
+            <div class="instr-card-title">Country CSV</div>
+            <div class="instr-card-sub">Powers → Clicks by Country tab</div>
+          </div>
+        </div>
+        <div class="instr-card-body">
+
+          <div class="instr-steps">
+            <div class="instr-step"><div class="instr-step-num">1</div><div class="instr-step-text">Go to <strong>Google Search Console</strong> → <strong>Search results</strong></div></div>
+            <div class="instr-step"><div class="instr-step-num">2</div><div class="instr-step-text">Set the <strong>same date comparison</strong> as above (current month vs same month last year)</div></div>
+            <div class="instr-step"><div class="instr-step-num">3</div><div class="instr-step-text">Click the <strong>Pages</strong> tab, then add a second dimension: click <strong>"+" → Country</strong></div></div>
+            <div class="instr-step"><div class="instr-step-num">4</div><div class="instr-step-text">Click <strong>Export → Download CSV</strong> — this is your Country CSV</div></div>
+            <div class="instr-step"><div class="instr-step-num">5</div><div class="instr-step-text">Upload it here using <strong>"↑ Upload Country CSV"</strong></div></div>
+          </div>
+
+          <div class="instr-divider"></div>
+
+          <div style="font-family:var(--font-head);font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Expected columns</div>
+          <table class="instr-cols-table">
+            <thead><tr><th>#</th><th>Column</th><th>Example value</th></tr></thead>
+            <tbody>
+              <tr><td class="col-num">A</td><td class="col-name">Country</td><td>gbr</td></tr>
+              <tr><td class="col-num">B</td><td class="col-name">Page</td><td>https://portuguesetreasures.com/collections/…</td></tr>
+              <tr><td class="col-num">C</td><td class="col-name">Clicks (current)</td><td>154</td></tr>
+              <tr><td class="col-num">D</td><td class="col-name">Clicks (prior)</td><td>27</td></tr>
+              <tr><td class="col-num">E</td><td class="col-name">Clicks difference</td><td>+127</td></tr>
+              <tr><td class="col-num">F–N</td><td class="col-name">Impressions, CTR, Position…</td><td>(same structure as Category CSV)</td></tr>
+            </tbody>
+          </table>
+
+          <div class="instr-note">
+            <span>💡</span>
+            <span>Country codes in the CSV are 3-letter ISO codes (e.g. <strong>gbr</strong>, <strong>usa</strong>, <strong>prt</strong>). The dashboard converts these to readable country names automatically.</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Export / Import card -->
+    <div class="instr-card" style="max-width:860px">
+      <div class="instr-card-head">
+        <div class="instr-card-icon">🔄</div>
+        <div>
+          <div class="instr-card-title">Sharing Data with Others</div>
+          <div class="instr-card-sub">Export · Import · Multi-month history</div>
+        </div>
+      </div>
+      <div class="instr-card-body">
+        <div class="instr-export-section">
+          <div class="instr-action-row">
+            <div class="instr-action-icon">⬇</div>
+            <div class="instr-action-text"><strong>Export Data</strong> (top-right button) — downloads a <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:3px">.json</code> file containing all months stored in this browser. Send it to a colleague or keep it as a backup.</div>
+          </div>
+          <div class="instr-action-row">
+            <div class="instr-action-icon">⬆</div>
+            <div class="instr-action-text"><strong>Import Data</strong> (top-right button) — loads a previously exported <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:3px">.json</code> file and merges it into your local store. Imported months take precedence over existing ones with the same name.</div>
+          </div>
+          <div class="instr-action-row">
+            <div class="instr-action-icon">📅</div>
+            <div class="instr-action-text"><strong>Multi-month history</strong> — every CSV you upload is saved automatically under its month label (e.g. "May 2026"). Use the <strong>View</strong> dropdown in the toolbar to switch between months at any time.</div>
+          </div>
+          <div class="instr-action-row">
+            <div class="instr-action-icon">⚠️</div>
+            <div class="instr-action-text"><strong>Browser storage</strong> — data is stored in this browser's <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:3px">localStorage</code>. Clearing your browser data will erase it. <strong>Export regularly</strong> to keep a safe backup.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end tab-instructions -->
+
+  <div id="emptyState">
+    <div style="font-size:36px;margin-bottom:12px;opacity:0.3">📊</div>
+    Upload a Category CSV (and optionally a Country CSV) from Google Search Console to get started.
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// STORAGE
+// ─────────────────────────────────────────────
+const STORAGE_KEY = 'pt_gsc_v3';
+function loadStore() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'); } catch { return {}; } }
+function saveStore(s) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch(e) { setStatus('Storage quota exceeded — some data may not have saved.','err'); } }
+
+// ─────────────────────────────────────────────
+// HIGH MARGIN
+// ─────────────────────────────────────────────
+const HIGH_MARGIN = new Set(['Cork Placemats','Cork Coasters','Cork Trivets & Hot Pot Stands','Cork Boards','Olive Oil Dispensers & Drizzlers']);
+
+// ─────────────────────────────────────────────
+// SORT STATE
+// ─────────────────────────────────────────────
+let sortCol = 'clicksCur', sortDir = -1;
+
+// ─────────────────────────────────────────────
+// CATEGORISATION
+// ─────────────────────────────────────────────
+const OVERRIDES = {
+  '/products/non-drip-olive-vinegar-copy':                                            'Olive Oil Dispensers & Drizzlers',
+  '/products/terracota-bold-stripe-large-gourd-vase-sage':                            'Terracotta',
+  '/products/traditional-leather-shoes-with-recycled-car-tyres-soles-made-in-portugal':'Fashion',
+  '/products/cutting-chopping-board-oil':                                             'Cork Accessories',
+  '/products/lobadur-easyfinish-matt':                                                'Cork Accessories',
+  '/products/mini-paint-roller-and-tray-set':                                         'Cork Accessories',
+  '/products/paint-roller-and-tray-set':                                              'Cork Accessories',
+  '/products/hand-roller-for-cork-tiles':                                             'Cork Accessories',
+  '/collections/cork-board-gifts':                                                    'Cork Gifts',
+  '/collections/wellbeing-yoga-accessories-cork-gym-mats':                           'Cork Yoga Products',
+  '/collections/wellbeing-yoga-accessories-cork-yoga-mats':                          'Cork Yoga Products',
+  '/products/natural-cork-massage-roller':                                            'Cork Yoga Products',
+  '/collections/homewares-kitchen-dining-portuguese-ceramic-bowls':                  'Ceramic Homeware',
+  '/collections/homewares-kitchen-dining-portuguese-ceramics':                       'Ceramic Homeware',
+  '/collections/homewares-kitchen-dining-jugs-pitchers':                             'Mugs, Cups, Jugs & Pitchers',
+};
+
+function extractPath(url) {
+  try { return new URL(url.trim()).pathname.replace(/\/$/, '')||'/'; }
+  catch { const m=url.match(/portuguesetreasures\.com(\/[^?#]*)/); return m?m[1].replace(/\/$/,''):url; }
+}
+
+function categorise(rawUrl) {
+  const path=extractPath(rawUrl);
+  const slug=path.split('/').filter(Boolean).pop()||'';
+  if (path==='/'||path==='') return 'Homepage';
+  if (path.startsWith('/blogs/'))  return 'Blog';
+  if (path.startsWith('/pages/'))  return 'Other / Pages';
+  for (const [k,v] of Object.entries(OVERRIDES)) { if (path===k||path.startsWith(k+'/')) return v; }
+  const isP=path.startsWith('/products/'), isC=path.startsWith('/collections/');
+  if (!isP&&!isC) return 'Other / Pages';
+  const s=slug.toLowerCase();
+  if (/arabic|arabe/.test(s))    return 'Arabic Tiles';
+  if (/pencil/.test(s))          return 'Pencil Tiles';
+  if (/portuguese/.test(s))      return /ceramic.bowl|ceramics/.test(s)?'Ceramic Homeware':'Portuguese Tiles';
+  if (/terracotta|terracota/.test(s)) return 'Terracotta';
+  if (/stoneware/.test(s))       return 'Stoneware';
+  if (/pendant.?light/.test(s))  return 'Pendant Lights';
+  if (/coffee.?maker|coffee.?machine/.test(s)) return 'Coffee Makers';
+  if (/pourer|decanter|dispenser|drizzler/.test(s)) return 'Olive Oil Dispensers & Drizzlers';
+  if (/ceramic/.test(s)&&/olive|oil/.test(s)) return 'Olive Oil Dispensers & Drizzlers';
+  if (/ceramic/.test(s)&&/tile|fireplace|bathroom|kitchen|splashback|relief|field|moroccan/.test(s)) return 'Ceramic Tiles';
+  if (/ceramic/.test(s))         return 'Ceramic Homeware';
+  if (/olive.?wood/.test(s))     return 'Olive Wood';
+  if (/mug|cup|jug|pitcher/.test(s)) return 'Mugs, Cups, Jugs & Pitchers';
+  if (/vase|plant/.test(s))      return 'Vases & Plants';
+  if (/cork.?sheets?/.test(s))   return 'Cork Sheets';
+  if (/pot.?herb/.test(s))       return 'Cork Pot Herbs';
+  if (/cork.?bark/.test(s))      return 'Cork Bark';
+  if (/(bath|shower)/.test(s)&&/mat/.test(s)) return 'Cork Bath Mats';
+  if (/coaster/.test(s))         return 'Cork Coasters';
+  if (/cork.?roll/.test(s))      return 'Cork Rolls';
+  if (/cork.?notice.?board|notice.+board/.test(s)) return 'Cork Boards';
+  if (/board/.test(s))           return /insulation/.test(s)?'Cork Insulation':'Cork Boards';
+  if (/placemat/.test(s))        return 'Cork Placemats';
+  if (/(?<!do)mat(?!erial|ch)/.test(s)) return 'Cork Placemats';
+  if (/wall/.test(s))            return 'Cork Walls';
+  if (/panel/.test(s))           return 'Cork Panels';
+  if (/floor/.test(s))           return 'Cork Floors';
+  if (/insulat/.test(s))         return 'Cork Insulation';
+  if (/tile/.test(s))            return 'Cork Tiles';
+  if (/push.?pins?|pins?\b/.test(s)) return 'Push Pins';
+  if (/sealant|adhesive/.test(s)) return 'Cork Sealant';
+  if (/trivet|hot.?pot|pot.?stand|stand.*hot|hot.*stand/.test(s)) return 'Cork Trivets & Hot Pot Stands';
+  if (/bowl|tray/.test(s))       return 'Bowls & Trays';
+  if (/pad/.test(s))             return 'Cork Pads';
+  if (/yoga|massage.?roller/.test(s)) return 'Cork Yoga Products';
+  if (/gift/.test(s))            return 'Cork Gifts';
+  if (/boots|sheepskin|straw|slipper|shoe/.test(s)) return 'Fashion';
+  return 'Cork Accessories';
+}
+
+// ─────────────────────────────────────────────
+// COUNTRY NAME MAP
+// ─────────────────────────────────────────────
+const COUNTRY_NAMES = {
+  gbr:'United Kingdom',usa:'United States',prt:'Portugal',can:'Canada',irl:'Ireland',
+  aus:'Australia',nzl:'New Zealand',esp:'Spain',bel:'Belgium',nld:'Netherlands',
+  nor:'Norway',ind:'India',dnk:'Denmark',swe:'Sweden',fra:'France',deu:'Germany',
+  ita:'Italy',bra:'Brazil',mex:'Mexico',che:'Switzerland',aut:'Austria',pol:'Poland',
+  sgp:'Singapore',zaf:'South Africa',jpn:'Japan',kor:'South Korea',chn:'China',
+  hkg:'Hong Kong',are:'UAE',isr:'Israel',tur:'Turkey',arg:'Argentina',col:'Colombia',
+  chl:'Chile',per:'Peru',rou:'Romania',hun:'Hungary',cze:'Czechia',svk:'Slovakia',
+  hrv:'Croatia',grc:'Greece',phl:'Philippines',mys:'Malaysia',tha:'Thailand',
+  idn:'Indonesia',pak:'Pakistan',bgd:'Bangladesh',lka:'Sri Lanka',npl:'Nepal',
+};
+const COUNTRY_CODES = {
+  gbr:'GB',usa:'US',prt:'PT',can:'CA',irl:'IE',aus:'AU',nzl:'NZ',esp:'ES',bel:'BE',
+  nld:'NL',nor:'NO',ind:'IN',dnk:'DK',swe:'SE',fra:'FR',deu:'DE',ita:'IT',bra:'BR',
+  mex:'MX',che:'CH',aut:'AT',pol:'PL',sgp:'SG',zaf:'ZA',jpn:'JP',kor:'KR',
+  chn:'CN',hkg:'HK',are:'AE',isr:'IL',tur:'TR',arg:'AR',col:'CO',chl:'CL',per:'PE',
+  rou:'RO',hun:'HU',cze:'CZ',svk:'SK',hrv:'HR',grc:'GR',phl:'PH',mys:'MY',tha:'TH',
+  idn:'ID',pak:'PK',bgd:'BD',lka:'LK',npl:'NP',
+};
+function countryName(code) { return COUNTRY_NAMES[code]||code.toUpperCase(); }
+function countryCode(code) { return COUNTRY_CODES[code]||code.toUpperCase(); }
+
+// ─────────────────────────────────────────────
+// CSV PARSER
+// ─────────────────────────────────────────────
+function parseCSV(text) {
+  const s=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  const rows=[]; let cur='',inQ=false,row=[];
+  for (let i=0;i<s.length;i++) {
+    const ch=s[i];
+    if (ch==='"') { inQ=!inQ; }
+    else if (ch===','&&!inQ) { row.push(cur.trim()); cur=''; }
+    else if (ch==='\n'&&!inQ) { row.push(cur.trim()); cur=''; if(row.some(c=>c)) rows.push(row); row=[]; }
+    else { cur+=ch; }
+  }
+  if (cur||row.length) { row.push(cur.trim()); if(row.some(c=>c)) rows.push(row); }
+  return rows;
+}
+function pn(s) { return parseFloat((s||'').replace(/[^0-9.\-]/g,''))||0; }
+
+// ─────────────────────────────────────────────
+// PROCESS CATEGORY CSV
+// ─────────────────────────────────────────────
+function processCatCSV(rawRows) {
+  const dataRows=rawRows.filter(r=>r[0]&&r[0].startsWith('http'));
+  const hdrText=rawRows.filter(r=>!r[0].startsWith('http')).flat().join(' ');
+  const dm=hdrText.match(/\d{4}-\d{2}-\d{2}/g);
+  const periods=dm&&dm.length>=4?[`${dm[0]} – ${dm[1]}`,`${dm[2]} – ${dm[3]}`]:['Current','Prior'];
+
+  const catMap={};
+  for (const row of dataRows) {
+    if (row.length<11) continue;
+    const cat=categorise(row[0]);
+    const cc=pn(row[1]),cp=pn(row[2]),ic=pn(row[4]),ip=pn(row[5]),pc=pn(row[10]),pp=pn(row[11])||0;
+    if (!catMap[cat]) catMap[cat]={cc:0,cp:0,ic:0,ip:0,pnc:0,pdc:0,pnp:0,pdp:0};
+    const d=catMap[cat];
+    d.cc+=cc; d.cp+=cp; d.ic+=ic; d.ip+=ip;
+    d.pnc+=pc*ic; d.pdc+=ic; d.pnp+=pp*ip; d.pdp+=ip;
+  }
+
+  const rows=[];
+  for (const [cat,d] of Object.entries(catMap)) {
+    const ctrC=d.ic>0?d.cc/d.ic*100:0, ctrP=d.ip>0?d.cp/d.ip*100:0;
+    const posC=d.pdc>0?d.pnc/d.pdc:0, posP=d.pdp>0?d.pnp/d.pdp:0;
+    const isNew=d.ip===0&&d.cp===0;
+    rows.push({cat,
+      clicksCur:Math.round(d.cc), clicksPrev:Math.round(d.cp),
+      clicksYoy:d.cp>0?(d.cc-d.cp)/d.cp*100:null,
+      imprCur:Math.round(d.ic), imprPrev:Math.round(d.ip),
+      imprYoy:d.ip>0?(d.ic-d.ip)/d.ip*100:null,
+      ctrCur:ctrC, ctrPrev:ctrP, ctrYoy:ctrP>0?(ctrC-ctrP)/ctrP*100:null,
+      posCur:posC, posPrev:posP, posYoy:posP>0?posC-posP:null,
+      isNew
+    });
+  }
+  return { rows, periods };
+}
+
+// ─────────────────────────────────────────────
+// PROCESS COUNTRY CSV
+// ─────────────────────────────────────────────
+function processCountryCSV(rawRows) {
+  const dataRows=rawRows.filter(r=>r[0]&&r[1]&&r[1].startsWith('http'));
+  const hdrText=rawRows.filter(r=>!r[1]||!r[1].startsWith('http')).flat().join(' ');
+  const dm=hdrText.match(/\d{4}-\d{2}-\d{2}/g);
+  const periods=dm&&dm.length>=4?[`${dm[0]} \u2013 ${dm[1]}`,`${dm[2]} \u2013 ${dm[3]}`]:['Current','Prior'];
+
+  const colMap={}, prodMap={};
+  for (const row of dataRows) {
+    const ctry=row[0].toLowerCase().trim();
+    const url=row[1];
+    const path=extractPath(url);
+    const isCol=path.startsWith('/collections/');
+    const isProd=path.startsWith('/products/');
+    if (!isCol&&!isProd) continue;
+    const map=isCol?colMap:prodMap;
+    if (!map[ctry]) map[ctry]={cc:0,cp:0,ic:0,ip:0,pnc:0,pdc:0,pnp:0,pdp:0};
+    const d=map[ctry];
+    const cc=pn(row[2]),cp=pn(row[3]);
+    const ic=pn(row[5]),ip=pn(row[6]);
+    const posc=pn(row[11]),posp=pn(row[12])||0;
+    d.cc+=cc; d.cp+=cp;
+    d.ic+=ic; d.ip+=ip;
+    d.pnc+=posc*ic; d.pdc+=ic;
+    d.pnp+=posp*ip; d.pdp+=ip;
+  }
+
+  function buildRows(map) {
+    return Object.entries(map).map(([code,d])=>({
+      code,
+      cc:Math.round(d.cc), cp:Math.round(d.cp),
+      ic:Math.round(d.ic), ip:Math.round(d.ip),
+      ctrC:d.ic>0?d.cc/d.ic*100:0, ctrP:d.ip>0?d.cp/d.ip*100:0,
+      posC:d.pdc>0?d.pnc/d.pdc:0, posP:d.pdp>0?d.pnp/d.pdp:0,
+    }));
+  }
+  return { collections: buildRows(colMap), products: buildRows(prodMap), periods };
+}
+
+// ─────────────────────────────────────────────
+// FORMAT
+// ─────────────────────────────────────────────
+function fmtK(n) {
+  if (n===0) return '0';
+  if (n>=1000) return (n/1000).toFixed(1).replace(/\.0$/,'')+'k';
+  return String(n);
+}
+
+function yoyPill(cur, prev, isNew, invertPositive) {
+  if (isNew) return `<span class="pill pill-new">New</span>`;
+  if (!prev||prev===0) return `<span class="pill pill-neu">—</span>`;
+  const pct=(cur-prev)/prev*100;
+  const up=invertPositive?pct<0:pct>0;
+  const cls=up?'pill-up':'pill-dn';
+  const sign=pct>0?'+':'';
+  return `<span class="pill ${cls}">${sign}${pct.toFixed(0)}%</span>`;
+}
+
+function posYoyCell(posC, posP, isNew) {
+  if (isNew||!posP) return `<span class="pos-neu">—</span>`;
+  const d=posC-posP;
+  if (Math.abs(d)<0.05) return `<span class="pos-neu">0</span>`;
+  const better=d<0;
+  return `<span class="${better?'pos-up':'pos-dn'}">${better?'↑':'↓'} ${Math.abs(d).toFixed(1)}</span>`;
+}
+
+// ─────────────────────────────────────────────
+// RENDER CATEGORY TABLE
+// ─────────────────────────────────────────────
+let _catData=null;
+
+function renderCatTable(data) {
+  _catData=data;
+  const {rows,periods}=data;
+  document.getElementById('periodLabel').textContent=`${periods[0]}  vs  ${periods[1]}`;
+  document.getElementById('tableSection').style.display='';
+  document.getElementById('summarySection').style.display='';
+  renderCatRows(rows);
+  renderSummary(rows, periods);
+  updateSortHeaders();
+}
+
+function renderCatRows(rows) {
+  const visible=rows.filter(r=>r.cat!=='Blog'&&r.clicksCur+r.clicksPrev+r.imprCur+r.imprPrev>0);
+  const sorted=[...visible].sort((a,b)=>{
+    let av=a[sortCol], bv=b[sortCol];
+    if (sortCol==='cat') { return sortDir*(String(av||'')<String(bv||'')?-1:String(av||'')>String(bv||'')?1:0); }
+    if (av===null&&bv===null) return 0;
+    if (av===null) return 1; if (bv===null) return -1;
+    return sortDir*(av-bv);
+  });
+
+  const tbody=document.getElementById('tableBody');
+  tbody.innerHTML='';
+
+  for (const r of sorted) {
+    const isHM=HIGH_MARGIN.has(r.cat);
+    const badge=isHM?` <span class="badge-high">★ high margin</span>`:'';
+    const nb=r.isNew?` <span class="badge-new">new</span>`:'';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span class="cat-name">${r.cat}${badge}${nb}</span></td>
+      <td class="val-main col-sep">${fmtK(r.clicksCur)}</td>
+      <td class="val-prev">${r.clicksPrev>0?fmtK(r.clicksPrev):'—'}</td>
+      <td>${yoyPill(r.clicksCur,r.clicksPrev,r.isNew,false)}</td>
+      <td class="val-main col-sep">${fmtK(r.imprCur)}</td>
+      <td class="val-prev">${r.imprPrev>0?fmtK(r.imprPrev):'—'}</td>
+      <td>${yoyPill(r.imprCur,r.imprPrev,r.isNew,false)}</td>
+      <td class="val-main col-sep">${r.ctrCur.toFixed(2)}%</td>
+      <td class="val-prev">${r.ctrPrev>0?r.ctrPrev.toFixed(2)+'%':'—'}</td>
+      <td>${yoyPill(r.ctrCur,r.ctrPrev,r.isNew,false)}</td>
+      <td class="val-main col-sep">${r.posCur>0?r.posCur.toFixed(1):'—'}</td>
+      <td class="val-prev">${r.posPrev>0?r.posPrev.toFixed(1):'—'}</td>
+      <td>${posYoyCell(r.posCur,r.posPrev,r.isNew)}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  const prod=visible.filter(r=>!['Homepage','Other / Pages'].includes(r.cat));
+  const tot=prod.reduce((a,r)=>({cc:a.cc+r.clicksCur,cp:a.cp+r.clicksPrev,ic:a.ic+r.imprCur,ip:a.ip+r.imprPrev}),{cc:0,cp:0,ic:0,ip:0});
+  const tCtrC=tot.ic>0?tot.cc/tot.ic*100:0, tCtrP=tot.ip>0?tot.cp/tot.ip*100:0;
+  const ttr=document.createElement('tr'); ttr.className='totals-row';
+  ttr.innerHTML=`<td>All Product / Collection Pages</td>
+    <td class="col-sep">${fmtK(tot.cc)}</td><td>${fmtK(tot.cp)}</td><td>${yoyPill(tot.cc,tot.cp,false,false)}</td>
+    <td class="col-sep">${fmtK(tot.ic)}</td><td>${fmtK(tot.ip)}</td><td>${yoyPill(tot.ic,tot.ip,false,false)}</td>
+    <td class="col-sep">${tCtrC.toFixed(2)}%</td><td>${tCtrP.toFixed(2)}%</td><td>${yoyPill(tCtrC,tCtrP,false,false)}</td>
+    <td class="col-sep" colspan="3"></td>`;
+  tbody.appendChild(ttr);
+}
+
+function updateSortHeaders() {
+  document.querySelectorAll('th.sortable').forEach(th=>{
+    th.classList.remove('sort-asc','sort-desc');
+    if (th.dataset.col===sortCol) th.classList.add(sortDir===1?'sort-asc':'sort-desc');
+  });
+}
+
+document.querySelectorAll('th.sortable').forEach(th=>{
+  th.addEventListener('click',()=>{
+    const col=th.dataset.col;
+    if (col===sortCol) sortDir*=-1; else { sortCol=col; sortDir=-1; }
+    if (_catData) renderCatRows(_catData.rows);
+    updateSortHeaders();
+  });
+});
+
+// ─────────────────────────────────────────────
+// RENDER COUNTRY TABLES
+// ─────────────────────────────────────────────
+let _countryData = null;
+let _countryMetric = 'clicks';
+
+const METRIC_CFG = {
+  clicks:      { getCur:r=>r.cc,   getPrev:r=>r.cp,   fmt:v=>fmtK(Math.round(v)),    isPos:false },
+  impressions: { getCur:r=>r.ic,   getPrev:r=>r.ip,   fmt:v=>fmtK(Math.round(v)),    isPos:false },
+  ctr:         { getCur:r=>r.ctrC, getPrev:r=>r.ctrP, fmt:v=>v.toFixed(2)+'%',        isPos:false },
+  position:    { getCur:r=>r.posC, getPrev:r=>r.posP, fmt:v=>v>0?v.toFixed(1):'\u2014', isPos:true  },
+};
+
+function shortPeriodLbl(p) {
+  const m=p.match(/\d{4}-(\d{2})/); if (!m) return p;
+  const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return mn[parseInt(m[1],10)-1]+' '+p.match(/(\d{4})/)[1];
+}
+
+function renderCountryData(data) {
+  _countryData = data;
+  document.getElementById('countrySection').style.display='';
+  document.getElementById('countryEmpty').style.display='none';
+  document.getElementById('countryPeriodLabel').textContent=`${data.periods[0]}  vs  ${data.periods[1]}`;
+  updateCountryMetricBtns();
+  redrawCountryTables();
+}
+
+function updateCountryMetricBtns() {
+  document.querySelectorAll('.country-metric-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.metric===_countryMetric);
+  });
+}
+
+function redrawCountryTables() {
+  if (!_countryData) return;
+  const cfg=METRIC_CFG[_countryMetric];
+  const { collections, products, periods } = _countryData;
+  const curLbl=shortPeriodLbl(periods[0]), prevLbl=shortPeriodLbl(periods[1]);
+  ['colHdrPrev','prodHdrPrev'].forEach(id=>document.getElementById(id).textContent=prevLbl);
+  ['colHdrCur','prodHdrCur'].forEach(id=>document.getElementById(id).textContent=curLbl);
+  renderCountryTable('colCountryBody',  collections, cfg);
+  renderCountryTable('prodCountryBody', products,    cfg);
+}
+
+function renderCountryTable(tbodyId, allRows, cfg) {
+  // Normalise rows — old cached data may be missing fields
+  const norm = allRows.map(r=>({
+    code: r.code||'',
+    cc:  r.cc  ||0, cp:  r.cp  ||0,
+    ic:  r.ic  ||0, ip:  r.ip  ||0,
+    ctrC:r.ctrC||0, ctrP:r.ctrP||0,
+    posC:r.posC||0, posP:r.posP||0,
+  }));
+
+  // Fixed country order (always shown in this sequence, metric sorted high→low within)
+  const FIXED_COUNTRIES = ['gbr','usa','prt','irl','can','aus','nld','esp','fra','deu'];
+  // Build a lookup from the normalised rows
+  const byCode = Object.fromEntries(norm.map(r=>[r.code, r]));
+  // For each fixed country, use real data if available, otherwise zero-row
+  const sorted = FIXED_COUNTRIES.map(code => byCode[code] || {
+    code, cc:0, cp:0, ic:0, ip:0, ctrC:0, ctrP:0, posC:0, posP:0
+  });
+
+  const tbody=document.getElementById(tbodyId);
+  tbody.innerHTML='';
+
+  sorted.forEach((r,i)=>{
+    const curVal=cfg.getCur(r)||0, prevVal=cfg.getPrev(r)||0;
+    const hasData=r.cc+r.cp+r.ic+r.ip>0;
+    const isNew=(r.cp===0&&r.ip===0)&&(r.cc>0||r.ic>0);
+    let yoy;
+    if (!hasData) {
+      yoy='<span class="pill pill-neu">—</span>';
+    } else if (isNew) {
+      yoy='<span class="pill pill-new">New</span>';
+    } else if (prevVal===0) {
+      yoy='<span class="pill pill-neu">—</span>';
+    } else if (cfg.isPos) {
+      const diff=curVal-prevVal; const better=diff<0;
+      yoy=`<span class="pill ${better?'pill-up':'pill-dn'}">${better?'↑':'↓'} ${Math.abs(diff).toFixed(1)}</span>`;
+    } else {
+      const pct=(curVal-prevVal)/prevVal*100; const up=pct>0;
+      yoy=`<span class="pill ${up?'pill-up':'pill-dn'}">${pct>=0?'+':''}`+pct.toFixed(0)+`%</span>`;
+    }
+    const fmtSafe = v => { try { return cfg.fmt(v); } catch(e) { return String(v||'—'); } };
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><span class="country-rank">${i+1}</span><span class="country-code">${countryCode(r.code)}</span>${countryName(r.code)}</td>
+      <td class="val-prev">${prevVal>0?fmtSafe(prevVal):'—'}</td>
+      <td class="val-main">${fmtSafe(curVal)||'—'}</td>
+      <td>${yoy}</td>`;
+    tbody.appendChild(tr);
+  });
+  // Totals row
+  const ttr=document.createElement('tr'); ttr.className='ctable-totals';
+  let tC,tP,totYoyHtml;
+  if (_countryMetric==='clicks') {
+    tC=sorted.reduce((a,r)=>a+r.cc,0); tP=sorted.reduce((a,r)=>a+r.cp,0);
+    const pct=tP>0?(tC-tP)/tP*100:null;
+    totYoyHtml=pct!=null?`<span class="pill ${pct>=0?'pill-up':'pill-dn'}">${pct>=0?'+':''}${pct.toFixed(1)}%</span>`:'\u2014';
+    ttr.innerHTML=`<td>Total (10 countries)</td><td>${fmtK(tP)}</td><td>${fmtK(tC)}</td><td>${totYoyHtml}</td>`;
+  } else if (_countryMetric==='impressions') {
+    tC=sorted.reduce((a,r)=>a+r.ic,0); tP=sorted.reduce((a,r)=>a+r.ip,0);
+    const pct=tP>0?(tC-tP)/tP*100:null;
+    totYoyHtml=pct!=null?`<span class="pill ${pct>=0?'pill-up':'pill-dn'}">${pct>=0?'+':''}${pct.toFixed(1)}%</span>`:'\u2014';
+    ttr.innerHTML=`<td>Total (10 countries)</td><td>${fmtK(tP)}</td><td>${fmtK(tC)}</td><td>${totYoyHtml}</td>`;
+  } else if (_countryMetric==='ctr') {
+    const ic=sorted.reduce((a,r)=>a+r.ic,0),ip=sorted.reduce((a,r)=>a+r.ip,0);
+    const cc=sorted.reduce((a,r)=>a+r.cc,0),cp=sorted.reduce((a,r)=>a+r.cp,0);
+    tC=ic>0?cc/ic*100:0; tP=ip>0?cp/ip*100:0;
+    const pct=tP>0?(tC-tP)/tP*100:null;
+    totYoyHtml=pct!=null?`<span class="pill ${pct>=0?'pill-up':'pill-dn'}">${pct>=0?'+':''}${pct.toFixed(1)}%</span>`:'\u2014';
+    ttr.innerHTML=`<td>Total (10 countries)</td><td>${tP.toFixed(2)}%</td><td>${tC.toFixed(2)}%</td><td>${totYoyHtml}</td>`;
+  } else {
+    const ic=sorted.reduce((a,r)=>a+r.ic,0),ip=sorted.reduce((a,r)=>a+r.ip,0);
+    tC=ic>0?sorted.reduce((a,r)=>a+(r.posC*r.ic),0)/ic:0;
+    tP=ip>0?sorted.reduce((a,r)=>a+(r.posP*r.ip),0)/ip:0;
+    const diff=tC-tP; const better=diff<0;
+    totYoyHtml=`<span class="pill ${better?'pill-up':'pill-dn'}">${better?'\u2191':'\u2193'} ${Math.abs(diff).toFixed(1)}</span>`;
+    ttr.innerHTML=`<td>Total (10 countries)</td><td>${tP.toFixed(1)}</td><td>${tC.toFixed(1)}</td><td>${totYoyHtml}</td>`;
+  }
+  tbody.appendChild(ttr);
+}
+
+// ─────────────────────────────────────────────
+// EXECUTIVE SUMMARY
+// ─────────────────────────────────────────────
+function renderSummary(rows, periods) {
+  const bullets=[];
+  const prod=rows.filter(r=>!['Blog','Homepage','Other / Pages'].includes(r.cat));
+  const totCC=prod.reduce((a,r)=>a+r.clicksCur,0);
+  const totCP=prod.reduce((a,r)=>a+r.clicksPrev,0);
+  const totIC=prod.reduce((a,r)=>a+r.imprCur,0);
+  const totIP=prod.reduce((a,r)=>a+r.imprPrev,0);
+
+  if (totCP>0) {
+    const p=((totCC-totCP)/totCP*100).toFixed(0); const up=p>0; const iup=totIC>=totIP;
+    bullets.push(`<div class="bullet"><span>${up?'📈':'📉'}</span><span>Overall product & collection clicks <strong class="${up?'up':'dn'}">${up?'up':'down'} ${Math.abs(p)}% YoY</strong> (${fmtK(totCC)} vs ${fmtK(totCP)}), impressions <span class="${iup?'up':'dn'}">${iup?'up':'down'} ${Math.abs(((totIC-totIP)/totIP*100)).toFixed(0)}%</span>.</span></div>`);
+  }
+  const hm=prod.filter(r=>HIGH_MARGIN.has(r.cat)&&r.clicksPrev>0);
+  const hmW=hm.filter(r=>r.clicksCur>r.clicksPrev).sort((a,b)=>(b.clicksCur-b.clicksPrev)-(a.clicksCur-a.clicksPrev)).slice(0,2);
+  const hmL=hm.filter(r=>r.clicksCur<r.clicksPrev).sort((a,b)=>(a.clicksCur-a.clicksPrev)-(b.clicksCur-b.clicksPrev)).slice(0,2);
+  if (hmW.length) bullets.push(`<div class="bullet"><span>⭐</span><span>High-margin highlights: ${hmW.map(r=>`<strong>${r.cat}</strong> (<span class="up">+${(((r.clicksCur-r.clicksPrev)/r.clicksPrev)*100).toFixed(0)}%</span>)`).join(' and ')} grew clicks YoY.</span></div>`);
+  if (hmL.length) bullets.push(`<div class="bullet"><span>⚠️</span><span>High-margin to watch: ${hmL.map(r=>`<strong>${r.cat}</strong> (<span class="dn">${(((r.clicksCur-r.clicksPrev)/r.clicksPrev)*100).toFixed(0)}%</span>)`).join(' and ')} declined.</span></div>`);
+  const winners=prod.filter(r=>!r.isNew&&r.clicksPrev>5).sort((a,b)=>b.clicksYoy-a.clicksYoy).slice(0,2);
+  if (winners.length) bullets.push(`<div class="bullet"><span>🚀</span><span>Fastest-growing: ${winners.map(r=>`<strong>${r.cat}</strong> (<span class="up">+${r.clicksYoy.toFixed(0)}%</span>)`).join(', ')}.</span></div>`);
+  const losers=prod.filter(r=>!r.isNew&&r.clicksPrev>5).sort((a,b)=>a.clicksYoy-b.clicksYoy).slice(0,2);
+  if (losers.length) bullets.push(`<div class="bullet"><span>📉</span><span>Largest declines: ${losers.map(r=>`<strong>${r.cat}</strong> (<span class="dn">${r.clicksYoy.toFixed(0)}%</span>)`).join(', ')} — check rankings or seasonality.</span></div>`);
+  const posImp=prod.filter(r=>!r.isNew&&r.posPrev>0&&r.posCur>0&&(r.posPrev-r.posCur)>2).sort((a,b)=>(b.posPrev-b.posCur)-(a.posPrev-a.posCur)).slice(0,2);
+  if (posImp.length) bullets.push(`<div class="bullet"><span>📌</span><span>Ranking gains: ${posImp.map(r=>`<strong>${r.cat}</strong> (${r.posPrev.toFixed(1)} → ${r.posCur.toFixed(1)})`).join(', ')}.</span></div>`);
+  document.getElementById('summaryBullets').innerHTML=bullets.join('')||'<div class="bullet"><span>ℹ️</span><span>Not enough comparable data yet.</span></div>';
+}
+
+// ─────────────────────────────────────────────
+// MONTH KEY HELPER
+// ─────────────────────────────────────────────
+const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function monthKey(periods) {
+  const m=periods[0].match(/(\d{4})-(\d{2})/);
+  return m?`${MONTH_NAMES[parseInt(m[2],10)-1]} ${m[1]}`:periods[0];
+}
+
+// ─────────────────────────────────────────────
+// MONTH PICKER
+// ─────────────────────────────────────────────
+function rebuildPicker(store, selectKey) {
+  const picker=document.getElementById('monthPicker');
+  picker.innerHTML='';
+  const keys=Object.keys(store).sort((a,b)=>{
+    // sort by year desc, month desc
+    const pa=a.split(' '), pb=b.split(' ');
+    const ya=parseInt(pa[1]||0), yb=parseInt(pb[1]||0);
+    if (ya!==yb) return yb-ya;
+    return MONTH_NAMES.indexOf(pb[0])-MONTH_NAMES.indexOf(pa[0]);
+  });
+  if (!keys.length) { picker.innerHTML='<option value="">— no data yet —</option>'; return; }
+  for (const k of keys) {
+    const o=document.createElement('option'); o.value=k; o.textContent=k;
+    if (k===selectKey) o.selected=true;
+    picker.appendChild(o);
+  }
+}
+
+function loadMonth(store, key) {
+  const entry=store[key]; if (!entry) return;
+  if (entry.cat) { renderCatTable(entry.cat); document.getElementById('tableSection').style.display=''; document.getElementById('summarySection').style.display=''; }
+  if (entry.country) { renderCountryData(entry.country); }
+  else { document.getElementById('countrySection').style.display='none'; document.getElementById('countryEmpty').style.display='block'; }
+  document.getElementById('emptyState').style.display='none';
+}
+
+document.getElementById('monthPicker').addEventListener('change',function(){
+  const store=loadStore(); loadMonth(store, this.value);
+});
+
+// ─────────────────────────────────────────────
+// UPLOAD HANDLERS
+// ─────────────────────────────────────────────
+function setStatus(msg, type='ok') {
+  document.getElementById('statusBar').innerHTML=`<span class="${type}">${msg}</span>`;
+}
+
+function handleCatUpload(file) {
+  const r=new FileReader();
+  r.onload=ev=>{
+    try {
+      const data=processCatCSV(parseCSV(ev.target.result));
+      const key=monthKey(data.periods);
+      const store=loadStore();
+      if (!store[key]) store[key]={};
+      store[key].cat=data;
+      saveStore(store);
+      rebuildPicker(store,key);
+      loadMonth(store,key);
+      setStatus(`✓ Category CSV loaded: ${rows_count(ev.target.result)} URLs → ${data.rows.length} categories → saved as "${key}"`);
+    } catch(e) { setStatus('✗ Parse error: '+e.message,'err'); }
+  };
+  r.readAsText(file);
+}
+
+function handleCountryUpload(file) {
+  const r=new FileReader();
+  r.onload=ev=>{
+    try {
+      const data=processCountryCSV(parseCSV(ev.target.result));
+      const key=monthKey(data.periods);
+      const store=loadStore();
+      if (!store[key]) store[key]={};
+      store[key].country=data;
+      saveStore(store);
+      rebuildPicker(store,key);
+      loadMonth(store,key);
+      setStatus(`✓ Country CSV loaded → saved as "${key}"`);
+    } catch(e) { setStatus('✗ Parse error: '+e.message,'err'); }
+  };
+  r.readAsText(file);
+}
+
+function rows_count(text) { try { return parseCSV(text).filter(r=>r[0]&&r[0].startsWith('http')).length.toLocaleString(); } catch { return '?'; } }
+
+document.getElementById('csvCatInput').addEventListener('change',function(e){ if(e.target.files[0]) { handleCatUpload(e.target.files[0]); e.target.value=''; } });
+document.getElementById('csvCountryInput').addEventListener('change',function(e){ if(e.target.files[0]) { handleCountryUpload(e.target.files[0]); e.target.value=''; } });
+
+// ─────────────────────────────────────────────
+// EXPORT / IMPORT
+// ─────────────────────────────────────────────
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  try {
+    const store=loadStore();
+    const json=JSON.stringify(store,null,2);
+    // Use TextEncoder + base64 to safely handle all unicode characters
+    const bytes=new TextEncoder().encode(json);
+    let binary='';
+    bytes.forEach(b=>binary+=String.fromCharCode(b));
+    const b64=btoa(binary);
+    const dataUri='data:application/octet-stream;base64,'+b64;
+    const a=document.createElement('a'); a.href=dataUri;
+    a.download=`pt_gsc_dashboard_${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setStatus('✓ Data exported successfully.');
+  } catch(e) {
+    setStatus('✗ Export failed: '+e.message,'err');
+  }
+});
+
+document.getElementById('importInput').addEventListener('change',function(e){
+  const file=e.target.files[0]; if (!file) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try {
+      const imported=JSON.parse(ev.target.result);
+      // Merge: imported months take precedence
+      const existing=loadStore();
+      const merged=Object.assign({},existing,imported);
+      saveStore(merged);
+      const keys=Object.keys(merged).sort().reverse();
+      rebuildPicker(merged,keys[0]);
+      if (keys[0]) loadMonth(merged,keys[0]);
+      setStatus(`✓ Imported ${Object.keys(imported).length} month(s) — ${Object.keys(merged).length} total in store.`);
+    } catch(e) { setStatus('✗ Import failed — invalid JSON: '+e.message,'err'); }
+  };
+  r.readAsText(file); e.target.value='';
+});
+
+// ─────────────────────────────────────────────
+// TAB SWITCHING
+// ─────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ─────────────────────────────────────────────
+
+// METRIC TOGGLE
+document.querySelectorAll('.country-metric-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    _countryMetric=btn.dataset.metric;
+    updateCountryMetricBtns();
+    redrawCountryTables();
+  });
+});
+
+// INIT
+// ─────────────────────────────────────────────
+(function(){
+  // Migrate: strip old country entries that lack the new fields (ic, ctrC etc)
+  const store=loadStore();
+  let migrated=false;
+  for (const key of Object.keys(store)) {
+    const entry=store[key];
+    if (entry && entry.country) {
+      const cols=entry.country.collections||[];
+      if (cols.length>0 && cols[0].ic===undefined) {
+        delete entry.country; // force re-upload of country CSV
+        migrated=true;
+      }
+    }
+  }
+  if (migrated) saveStore(store);
+  const keys=Object.keys(store);
+  if (keys.length) {
+    const sorted=keys.sort((a,b)=>{
+      const pa=a.split(' '), pb=b.split(' ');
+      const ya=parseInt(pa[1]||0), yb=parseInt(pb[1]||0);
+      if (ya!==yb) return yb-ya;
+      return MONTH_NAMES.indexOf(pb[0])-MONTH_NAMES.indexOf(pa[0]);
+    });
+    rebuildPicker(store,sorted[0]);
+    loadMonth(store,sorted[0]);
+  } else {
+    document.getElementById('emptyState').style.display='block';
+  }
+})();
+</script>
+</body>
+</html>
